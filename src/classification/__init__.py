@@ -1,9 +1,23 @@
-"""Root-cause anomaly classification module.
+"""Root-cause anomaly classification and inspection prioritization module."""
 
-Planned responsibilities:
-- Differentiating electricity theft from physical meter malfunction.
-- Diagnosing communication / AMI gateway dropouts vs physical tampering.
-- Distinguishing legitimate consumption shifts (vacations, solar panels, EV charging)
-  from illicit diversion.
-"""
+from src.classification.cause_assessment import (
+    BaselineConfig,
+    CauseAssessmentResult,
+    CauseCategory,
+    assess_probable_cause,
+)
+from src.classification.inspection_priority import (
+    InspectionPriority,
+    InspectionPriorityAssignment,
+    assign_inspection_priority,
+)
 
+__all__ = [
+    "BaselineConfig",
+    "CauseCategory",
+    "CauseAssessmentResult",
+    "assess_probable_cause",
+    "InspectionPriority",
+    "InspectionPriorityAssignment",
+    "assign_inspection_priority",
+]
