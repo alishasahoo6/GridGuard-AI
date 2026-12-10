@@ -88,6 +88,7 @@ reports/*
 !reports/phase_6_3_feature_engineering.md
 !reports/phase_6_4b_ceew_preprocessing.md
 !reports/phase_6_4c_ceew_ml_baselines.md
+!reports/phase_6_5a_explainability.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png
