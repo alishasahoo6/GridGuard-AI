@@ -84,6 +84,8 @@ reports/*
 !reports/.gitkeep
 !reports/project_status_handoff.md
 !reports/phase_6_1_ml_research.md
+!reports/phase_6_2_supervised_benchmark.md
+!reports/phase_6_3_feature_engineering.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png
