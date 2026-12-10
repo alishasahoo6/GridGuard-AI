@@ -36,8 +36,20 @@ venv.bak/
 
 # Environment variables & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+/.aws/
+*.pem
+*.key
+/.streamlit/credentials.toml
+/.streamlit/secrets.toml
+
+# Frontend application source (the Python packaging rule ignores lib/)
+!/frontend/src/lib/
+
+# Local research outputs contain consumer identifiers and proxy labels
+/artifacts/ml-research/
+/scratch/
 
 # Databases & local stores (preserve .gitkeep)
 database/*
@@ -70,6 +82,9 @@ models/*
 # Generated Reports & Plots (preserve .gitkeep)
 reports/*
 !reports/.gitkeep
+!reports/project_status_handoff.md
+!reports/phase_6_1_ml_research.md
+!reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png
 *.html

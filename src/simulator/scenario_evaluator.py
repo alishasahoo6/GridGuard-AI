@@ -7,7 +7,7 @@ and behavioral compliance.
 """
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
@@ -184,12 +184,21 @@ def evaluate_scenario(
         notes = "Zero consumption streak accumulated and audited."
 
     elif scenario == AnomalyScenario.COMMUNICATION_BLACKOUT:
-        expected_behavior = "COMMUNICATION alert raised, NEVER classified as suspected theft."
-        # Strict requirement: all alerts must be COMMUNICATION_DROPOUT
-        categories = set(a.category for a in alert_service.alert_history)
-        is_telecom_only = (AlertCategory.COMMUNICATION_DROPOUT in categories) and (AlertCategory.SUSPECTED_THEFT not in categories)
-        is_correct = is_telecom_only and (probable_cause != "POSSIBLE_THEFT_OR_TAMPERING")
-        notes = "Strictly routes to telecom/NOC maintenance without accusing consumer of theft."
+        expected_behavior = "Active blackout routes exclusively to COMMUNICATION_DROPOUT."
+        blackout_assessments = [asm for asm in assessments if asm.consumption_value is None]
+        blackout_dates = {asm.timestamp for asm in blackout_assessments}
+        categories = sorted({
+            alert.category.value for alert in alert_service.alert_history
+            if alert.consumer_id == target_consumer_id and alert.timestamp in blackout_dates
+        })
+        is_correct = (
+            first_alert_cat == AlertCategory.COMMUNICATION_DROPOUT.value
+            and categories == [AlertCategory.COMMUNICATION_DROPOUT.value]
+            and bool(blackout_assessments)
+            and blackout_assessments[-1].probable_cause == "COMMUNICATION_FAILURE"
+            and all(asm.probable_cause != "POSSIBLE_THEFT_OR_TAMPERING" for asm in assessments)
+        )
+        notes = f"Target alert categories during the blackout: {', '.join(categories) or 'none'}."
 
     elif scenario == AnomalyScenario.TEMPORARY_REDUCTION:
         expected_behavior = "Temporary 7-day reduction recovers; must NOT be flagged as permanent theft."
@@ -297,7 +306,7 @@ def trace_sustained_drop_step_by_step(
     random_seed: int = 42,
 ) -> pd.DataFrame:
     """Step-by-step mathematical trace of a 70% sustained drop to inspect score evolution."""
-    generator = VirtualStreamGenerator(num_consumers=1, random_seed=random_seed)
+    generator = VirtualStreamGenerator(num_consumers=3, random_seed=random_seed)
     injector = StreamAnomalyInjector(
         scenario=AnomalyScenario.SUSTAINED_DROP,
         target_consumer_id="SIM_CONS_001",
@@ -369,8 +378,10 @@ def generate_scenario_evaluation_report(
     lines = [
         "# GridGuard AI — Phase 8.2: Deterministic Streaming Scenario Evaluation Report",
         "",
-        f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  ",
-        f"**Total Scenarios Tested:** {total_scenarios} | **Passed Behavioral Checks:** {passed_scenarios}/{total_scenarios} ({pass_rate:.1f}%)  ",
+        f"**Generated:** {datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime('%Y-%m-%d %H:%M:%S %z')}",
+        "",
+        f"**Total Scenarios Tested:** {total_scenarios} | **Passed Behavioral Checks:** {passed_scenarios}/{total_scenarios} ({pass_rate:.1f}%)",
+        "",
         "**Evaluation Environment:** Deterministic Virtual Smart-Meter Simulator (`random_seed=42`)",
         "",
         "> [!IMPORTANT]",
@@ -420,39 +431,31 @@ def generate_scenario_evaluation_report(
             f"`{row['probable_cause']}` | `{row['priority_score']:.4f}` | **{row['review_priority']}** | {alt_status} |"
         )
 
+    final = trace_df.iloc[-1]
+    blackout = next((result for result in results if result.scenario_name == "COMMUNICATION_BLACKOUT"), None)
     lines.extend([
         "",
-        "### B. Root-Cause Explanation: Why Score is ~0.3754 and Priority is LOW",
+        "### B. Sustained Drop Score and Priority",
         "",
-        "1. **Statistical Detector Multi-Attribute Weighting Cap:**",
-        "   - The composite scoring formula in `StatisticalAnomalyDetector` is defined as:",
-        "     $$\\text{Score} = 0.35 \\cdot \\text{drop} + 0.25 \\cdot \\text{zero} + 0.20 \\cdot \\text{volatility} + 0.10 \\cdot \\text{missing} + 0.10 \\cdot \\text{negative}$$",
-        "   - In a pure sustained load reduction without data hygiene errors:",
-        "     - Zero streak is 0 (`zero_score = 0.0`).",
-        "     - Missing count is 0 (`missing_score = 0.0`).",
-        "     - Negative count is 0 (`negative_score = 0.0`).",
-        "   - Even with a severe 70% drop (`drop_score = 1.0`), the maximum mathematical contribution from drop is strictly capped at **0.35**.",
-        "   - A normalized load volatility ($CV \\approx 0.127$) contributes $0.20 \\times 0.127 \\approx 0.0254$.",
-        "   - Therefore, the score naturally converges to **0.3754** ($0.35 + 0.0254$).",
-        "",
-        "2. **Historical Cause Assessment Horizon Mismatch:**",
-        "   - In `src/classification/cause_assessment.py` (line 286):",
-        "     `has_established_baseline = mean_val >= 3.0 and valid_days >= 60`",
-        "   - In a 30-day sliding window ($W=30$), `valid_days` is at most 30, so `has_established_baseline` evaluates to `False`.",
-        "   - Consequently, the cause assessment engine cannot classify the meter as `POSSIBLE_THEFT_OR_TAMPERING`; it defers judgment to `REQUIRES_REVIEW`.",
-        "",
-        "3. **Data Quality Penalties in Inspection Priority:**",
-        "   - In `src/classification/inspection_priority.py` (lines 127–140):",
-        "     `if valid_days < 30: composite_raw *= 0.40` and hard-locks tier to `ROUTINE` or `LOW`.",
-        "   - Even at Day 30 where `valid_days = 30`:",
-        "     $$\\text{composite} = 0.45(0.3754) + 0.35(0.25) + 0.20(0.5) = 0.3564$$",
-        "   - Since $0.3564 < 0.50$ (the threshold for MEDIUM priority), the meter is classified as **LOW** priority.",
+        f"The final anomaly score was **{final['anomaly_score']:.4f}**, with **{final['review_priority']}** "
+        f"inspection priority (score {final['priority_score']:.4f}) and cause `{final['probable_cause']}`.",
+        "A pure load reduction contributes through the drop and volatility components. "
+        "The drop component contributes at most 0.35. Cause assessment and inspection priority also "
+        "depend on the available history and telemetry quality.",
         "",
         "---",
         "",
         "## 3. Operational Alert Routing Audit",
         "",
-        "- **Communication Blackouts:** Verified that `COMMUNICATION_BLACKOUT` generates `COMMUNICATION` alerts to the Network Operations Center (NOC) and **zero** false theft dispatches.",
+    ])
+    if blackout is not None:
+        status = "PASS" if blackout.is_correct else "FAIL"
+        lines.append(
+            f"- **Communication Blackout ({status})**. {blackout.notes} "
+            f"First operational alert category **{blackout.first_alert_category or 'none'}**. "
+            f"Final cause **{blackout.probable_cause}**."
+        )
+    lines.extend([
         "- **Meter Malfunctions:** Verified that negative readings and frozen registers generate `DATA_QUALITY` / `METER_MALFUNCTION` alerts for bench meter recalibration.",
         "- **Temporary Reductions:** Verified that a 7-day vacation drop does not trigger persistent theft alerts; normal consumption is restored after the vacation period.",
         "- **Duplicate & Out-of-Order Readings:** Handled cleanly with zero crashes or duplicate incident inflation.",
@@ -463,11 +466,11 @@ def generate_scenario_evaluation_report(
         "## 4. Recommendations for Phase 8.3",
         "",
         "1. **Window-Aware Historical Baseline Adaptation:**",
-        "   - Allow `cause_assessment.py` and `inspection_priority.py` to accept an explicit `baseline_history_threshold` or adapt relative to the sliding window capacity ($W$), rather than hardcoding a 60-day requirement derived from multi-year batch archives.",
+        "   - Evaluate how the streaming baseline requirements and inspection priority behave across different window sizes.",
         "2. **Adaptive Anomaly Weighting for Pure Drop Patterns:**",
         "   - When severe sustained drops ($>70\\%$) are observed with zero data-quality defects, allow the drop score component to scale proportionally to reflect acute load collapse.",
         "3. **Detection Delay Metric Formalization:**",
-        r"   - Formally report detection delay ($\Delta t = 9\text{ days}$ for drop ratio accumulation over 30-day window) in the evaluation dashboard.",
+        r"   - Formally report detection delay (measured from the injection step to the first threshold crossing) in the evaluation dashboard.",
     ])
 
     report_content = "\n".join(lines)

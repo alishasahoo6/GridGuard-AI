@@ -1,7 +1,9 @@
 # GridGuard AI — Phase 8.2: Deterministic Streaming Scenario Evaluation Report
 
-**Generated:** 2026-10-31 02:11:05  
-**Total Scenarios Tested:** 10 | **Passed Behavioral Checks:** 9/10 (90.0%)  
+**Generated:** 2026-12-09 22:29:03 +0530
+
+**Total Scenarios Tested:** 10 | **Passed Behavioral Checks:** 10/10 (100.0%)
+
 **Evaluation Environment:** Deterministic Virtual Smart-Meter Simulator (`random_seed=42`)
 
 > [!IMPORTANT]
@@ -15,9 +17,9 @@
 | # | Scenario Name | Injected Fault | First Elevated Score | First Alert | Alert Delay | Final Score | Priority | Cause | Pass/Fail |
 |---|---|---|---|---|---|---|---|---|:---:|
 | 1 | **NORMAL** | Step 15 (Sev: 0%) | None | None | N/A | `0.0439` | `ROUTINE` | `NORMAL_BEHAVIOUR` | ✅ PASS |
-| 2 | **SUSTAINED_DROP** | Step 15 (Sev: 70%) | Day 25 | Day 25 (ABNORMAL_CONSUMPTION) | 10 days | `0.3637` | `LOW` | `REQUIRES_REVIEW` | ✅ PASS |
-| 3 | **PROLONGED_ZERO** | Step 15 (Sev: 100%) | Day 20 | Day 21 (ABNORMAL_CONSUMPTION) | 6 days | `0.6750` | `HIGH` | `REQUIRES_REVIEW` | ✅ PASS |
-| 4 | **COMMUNICATION_BLACKOUT** | Step 15 (Sev: 100%) | None | None | N/A | `0.0922` | `ROUTINE` | `REQUIRES_REVIEW` | ❌ FAIL |
+| 2 | **SUSTAINED_DROP** | Step 15 (Sev: 70%) | Day 25 | Day 25 (ABNORMAL_CONSUMPTION) | 10 days | `0.3637` | `LOW` | `POSSIBLE_THEFT_OR_TAMPERING` | ✅ PASS |
+| 3 | **PROLONGED_ZERO** | Step 15 (Sev: 100%) | Day 20 | Day 21 (ABNORMAL_CONSUMPTION) | 6 days | `0.6750` | `HIGH` | `POSSIBLE_THEFT_OR_TAMPERING` | ✅ PASS |
+| 4 | **COMMUNICATION_BLACKOUT** | Step 15 (Sev: 100%) | None | Day 17 (COMMUNICATION_DROPOUT) | 2 days | `0.0922` | `ROUTINE` | `COMMUNICATION_FAILURE` | ✅ PASS |
 | 5 | **TEMPORARY_REDUCTION** | Step 15 (Sev: 65%) | None | None | N/A | `0.2020` | `ROUTINE` | `REQUIRES_REVIEW` | ✅ PASS |
 | 6 | **METER_MALFUNCTION** | Step 15 (Sev: 80%) | Day 18 | Day 16 (METER_MALFUNCTION) | 1 days | `0.6200` | `MEDIUM` | `METER_MALFUNCTION` | ✅ PASS |
 | 7 | **NOISY_READINGS** | Step 15 (Sev: 75%) | None | None | N/A | `0.2000` | `ROUTINE` | `NORMAL_BEHAVIOUR` | ✅ PASS |
@@ -45,39 +47,18 @@ Below is the step-by-step mathematical progression of consumption, sliding windo
 | 20 | 2026-01-21 | 16.87 | 5.06 | 21 | 0.706 | `0.2123` | `REQUIRES_REVIEW` | `0.1022` | **ROUTINE** | None |
 | 24 | 2026-01-25 | 19.36 | 5.81 | 25 | 0.523 | `0.2278` | `REQUIRES_REVIEW` | `0.1050` | **ROUTINE** | None |
 | 25 | 2026-01-26 | 9.07 | 2.72 | 26 | 0.411 | `0.3553` | `REQUIRES_REVIEW` | `0.1630` | **ROUTINE** | 🔴 ACTIVE ALERT |
-| 29 | 2026-01-30 | 15.81 | 4.74 | 30 | 0.297 | `0.3637` | `REQUIRES_REVIEW` | `0.3512` | **LOW** | ⏳ COOLDOWN |
+| 29 | 2026-01-30 | 15.81 | 4.74 | 30 | 0.297 | `0.3637` | `POSSIBLE_THEFT_OR_TAMPERING` | `0.3512` | **LOW** | ⏳ COOLDOWN |
 
-### B. Root-Cause Explanation: Why Score is ~0.3754 and Priority is LOW
+### B. Sustained Drop Score and Priority
 
-1. **Statistical Detector Multi-Attribute Weighting Cap:**
-   - The composite scoring formula in `StatisticalAnomalyDetector` is defined as:
-     $$\text{Score} = 0.35 \cdot \text{drop} + 0.25 \cdot \text{zero} + 0.20 \cdot \text{volatility} + 0.10 \cdot \text{missing} + 0.10 \cdot \text{negative}$$
-   - In a pure sustained load reduction without data hygiene errors:
-     - Zero streak is 0 (`zero_score = 0.0`).
-     - Missing count is 0 (`missing_score = 0.0`).
-     - Negative count is 0 (`negative_score = 0.0`).
-   - Even with a severe 70% drop (`drop_score = 1.0`), the maximum mathematical contribution from drop is strictly capped at **0.35**.
-   - A normalized load volatility ($CV \approx 0.127$) contributes $0.20 \times 0.127 \approx 0.0254$.
-   - Therefore, the score naturally converges to **0.3754** ($0.35 + 0.0254$).
-
-2. **Historical Cause Assessment Horizon Mismatch:**
-   - In `src/classification/cause_assessment.py` (line 286):
-     `has_established_baseline = mean_val >= 3.0 and valid_days >= 60`
-   - In a 30-day sliding window ($W=30$), `valid_days` is at most 30, so `has_established_baseline` evaluates to `False`.
-   - Consequently, the cause assessment engine cannot classify the meter as `POSSIBLE_THEFT_OR_TAMPERING`; it defers judgment to `REQUIRES_REVIEW`.
-
-3. **Data Quality Penalties in Inspection Priority:**
-   - In `src/classification/inspection_priority.py` (lines 127–140):
-     `if valid_days < 30: composite_raw *= 0.40` and hard-locks tier to `ROUTINE` or `LOW`.
-   - Even at Day 30 where `valid_days = 30`:
-     $$\text{composite} = 0.45(0.3754) + 0.35(0.25) + 0.20(0.5) = 0.3564$$
-   - Since $0.3564 < 0.50$ (the threshold for MEDIUM priority), the meter is classified as **LOW** priority.
+The final anomaly score was **0.3637**, with **LOW** inspection priority (score 0.3512) and cause `POSSIBLE_THEFT_OR_TAMPERING`.
+A pure load reduction contributes through the drop and volatility components. The drop component contributes at most 0.35. Cause assessment and inspection priority also depend on the available history and telemetry quality.
 
 ---
 
 ## 3. Operational Alert Routing Audit
 
-- **Communication Blackouts:** Verified that `COMMUNICATION_BLACKOUT` generates `COMMUNICATION` alerts to the Network Operations Center (NOC) and **zero** false theft dispatches.
+- **Communication Blackout (PASS)**. Target alert categories during the blackout: COMMUNICATION_DROPOUT. First operational alert category **COMMUNICATION_DROPOUT**. Final cause **COMMUNICATION_FAILURE**.
 - **Meter Malfunctions:** Verified that negative readings and frozen registers generate `DATA_QUALITY` / `METER_MALFUNCTION` alerts for bench meter recalibration.
 - **Temporary Reductions:** Verified that a 7-day vacation drop does not trigger persistent theft alerts; normal consumption is restored after the vacation period.
 - **Duplicate & Out-of-Order Readings:** Handled cleanly with zero crashes or duplicate incident inflation.
@@ -88,8 +69,8 @@ Below is the step-by-step mathematical progression of consumption, sliding windo
 ## 4. Recommendations for Phase 8.3
 
 1. **Window-Aware Historical Baseline Adaptation:**
-   - Allow `cause_assessment.py` and `inspection_priority.py` to accept an explicit `baseline_history_threshold` or adapt relative to the sliding window capacity ($W$), rather than hardcoding a 60-day requirement derived from multi-year batch archives.
+   - Evaluate how the streaming baseline requirements and inspection priority behave across different window sizes.
 2. **Adaptive Anomaly Weighting for Pure Drop Patterns:**
    - When severe sustained drops ($>70\%$) are observed with zero data-quality defects, allow the drop score component to scale proportionally to reflect acute load collapse.
 3. **Detection Delay Metric Formalization:**
-   - Formally report detection delay ($\Delta t = 9\text{ days}$ for drop ratio accumulation over 30-day window) in the evaluation dashboard.
+   - Formally report detection delay (measured from the injection step to the first threshold crossing) in the evaluation dashboard.

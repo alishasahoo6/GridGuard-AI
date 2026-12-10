@@ -15,11 +15,11 @@ Electricity distribution utilities face immense non-technical losses (NTL) globa
 4. **Communication Failures:** Telemetry packet loss in Advanced Metering Infrastructure (AMI) gateways misidentified as outages or theft.
 5. **Legitimate Consumption Swings:** Rooftop solar injection, electric vehicle (EV) charging patterns, or prolonged consumer vacancy.
 
-GridGuard AI addresses this by coupling **energy accounting** (transformer balance reconciliation) with **multi-class anomaly diagnostics** and **model explainability** to deliver actionable forensic insights for grid dispatchers and field crews.
+GridGuard AI addresses this by coupling **energy accounting** (transformer balance reconciliation) with **multi-class anomaly diagnostics**, **root-cause disambiguation**, and **model explainability** to deliver actionable forensic insights for grid dispatchers and field inspection crews.
 
 ---
 
-## 📊 Phase 2: Real Smart-Meter Datasets & Provenance
+## 📊 Datasets & Provenance
 
 The platform data foundation is powered by two real Advanced Metering Infrastructure (AMI) datasets:
 
@@ -32,7 +32,6 @@ The platform data foundation is powered by two real Advanced Metering Infrastruc
   - *Chronological Reordering:* The raw file columns are sorted lexically (e.g., `2014/1/1`, `2014/1/10`...); our pipeline parses and strictly sorts columns chronologically.
   - *Calendar Sequence Gap:* Exactly one calendar date is absent in the 1,035-day sequence: `2016-09-18`.
 - **Measurement Characteristics:** 25.64% missing readings, 13.21% zero readings, **0 negative readings**.
-- **Outliers:** Maximum recorded value reaches 800,003.32 with a 99.9th percentile of ~439 units.
 
 ### Dataset 2: `data/raw/Electricity_Theft_Data.csv` (2015 Cohort)
 - **Origin:** Distribution utility smart-meter cohort for calendar year 2015.
@@ -41,177 +40,135 @@ The platform data foundation is powered by two real Advanced Metering Infrastruc
 - **Candidate Label:** `CHK_STATE` — Binary flag where `0` = normal (8,562 consumers, 86.00%), `1` = theft candidate (1,394 consumers, 14.00%), plus 1 row with NaN.
 - **Temporal Coverage:** Exactly 365 days of calendar year 2015 (`2015-01-01` to `2015-12-31`). Header format `%d-%m-%y`.
 - **Malformed Index Row 0 Artifact:**
-  - Row 0 contains `CONS_NO: NaN`, `CHK_STATE: NaN`, and the 365 date columns contain sequential integers `1.0, 2.0, 3.0, ..., 365.0`.
-  - **Forensic Diagnosis:** This is an exported column-index / day-of-year artifact from legacy spreadsheet processing.
-  - **Pipeline Handling:** Row 0 is explicitly quarantined in `data/processed/quarantined_records.csv` and excluded from ML feature matrices.
+  - Row 0 contains `CONS_NO: NaN`, `CHK_STATE: NaN`, and sequential day indices `1.0, 2.0, ..., 365.0`. Quarantined in `data/processed/quarantined_records.csv`.
 - **Measurement Characteristics:** 13.58% missing readings, 15.15% zero readings, **1,442 negative readings** (minimum: `-82,809.93`).
 
-### ⚠️ Known Provenance & Semantic Limitations
-1. **Physical Units Undocumented:** Neither dataset specifies whether values are kWh, MWh, or meter pulses. The pipeline enforces a unit-agnostic designation `consumption_value`.
-2. **Consumer-Level Labels vs. Daily Events:** Both `FLAG` and `CHK_STATE` are static labels assigned to the entire consumer record over multi-month windows. They do not indicate the exact day or hour theft commenced.
-3. **Daily Aggregation Only:** Neither dataset contains sub-daily 15-minute load curves, active/reactive power, power factor, or voltage telemetry.
-4. **Mutually Exclusive Namespaces:** The two datasets have **0 overlapping consumers**. They originate from different administrative metering systems.
+---
+
+## 🤖 Phase 3: Machine Learning & Anomaly Detection
+
+### 1. Feature Engineering Suite
+- **Consumer Profile Features (`src/features/consumer_profiles.py`):**
+  - **Scale & Central Tendency:** `mean_consumption`, `median_consumption`, `p25_consumption`, `p75_consumption`, `iqr_consumption`.
+  - **Volatility & Dispersion:** `std_consumption`, `cv_consumption` (coefficient of variation with safe denominator $\epsilon=10^{-4}$).
+  - **Inactivity & Streaks:** `zero_reading_count`, `zero_reading_ratio`, `max_zero_streak`, `max_missing_streak`.
+  - **Incremental Changes:** `mean_daily_abs_change`, `median_daily_abs_change`, `std_daily_abs_change`, `relative_daily_change`, `positive_change_frequency`, `negative_change_frequency`.
+  - **Macro Shifts & Seasonality:** `half_period_drop_ratio` ($\frac{\text{mean}(\text{period}_2)}{\text{mean}(\text{period}_1)+\epsilon}$), `trend_slope` (normalized linear trend), `monthly_cv` (cross-month variance).
+  - **Data Hygiene:** `valid_days_count`, `usable_history_ratio`, `negative_reading_count`, `outlier_count_high`.
+- **Causal Time-Series Features (`src/features/time_series_features.py`):**
+  - Causal backward-looking lags (`lag_1`, `lag_7`, `lag_14`, `lag_30`).
+  - Rolling statistics over 7-day, 14-day, 30-day windows.
+  - Rolling Median Absolute Deviation (MAD): $1.4826 \times \text{median}(|x - \text{median}(x)|)$.
+  - Baseline deviations: $Z = \frac{x_t - \text{base\_median}}{\text{base\_mad} + \epsilon}$ (strictly prior history).
+  - Persistent reduction streaks: consecutive days suppressed below 50% of historical 30-day baseline.
+
+### 2. Partitioning Strategy & Leakage Prevention
+- **Cohort:** Dataset A (`data.csv`, 42,372 consumers).
+- **Split Proportions:** 70% Training (29,660 meters), 15% Validation (6,356 meters), 15% Test Holdout (6,356 meters).
+- **Zero Consumer Leakage:** 100% of observations from any given meter reside in exactly one partition.
+- **Stratification:** Stratified by candidate target label `FLAG` to guarantee identical 8.53% positive class representation across train, validation, and test sets.
+- **Strict Preprocessing Isolation:** Feature median imputation and `RobustScaler` parameters are fit **strictly on the 70% training split**.
+
+### 3. Anomaly Detection Methods & Evaluation Results
+- **In-Distribution Test Holdout Evaluation (Dataset A: 6,356 Consumers):**
+  - **Isolation Forest:** ROC-AUC `0.5994`, PR-AUC `0.1394`, F1 `0.1856`, Recall `52.03%`.
+  - **Statistical Baseline:** ROC-AUC `0.5049`, PR-AUC `0.0793`, F1 `0.1441`, Recall `52.21%`.
+- **Out-of-Distribution Transfer Benchmark (Dataset B: 9,956 Consumers):**
+  - Evaluated on `Electricity_Theft_Data.csv` **WITHOUT REFITTING**:
+  - **Isolation Forest:** ROC-AUC `0.6625`, PR-AUC `0.2728`, Recall `69.87%` (974 / 1,394 candidates detected).
 
 ---
 
-## ⚖️ Cross-Dataset Compatibility & Architectural Strategy
+## 🕵️ Phase 4: Evidence-Based Root-Cause Assessment, Prioritization & False-Positive Analysis
 
-As established in [`reports/dataset_compatibility_report.md`](file:///c:/Users/hp/Desktop/GridGuard%20AI/reports/dataset_compatibility_report.md):
+Phase 4 bridges the critical gap between raw mathematical anomaly scores and actionable field utility operations.
+
+### 1. Evidence-Based Root-Cause Engine (`src/classification/cause_assessment.py`)
+Distinguishes objective observed facts from operational hypotheses across seven domain outcome categories:
+- `POSSIBLE_THEFT_OR_TAMPERING`: High baseline load with acute half-period drop ($< 0.40$) or extended unmetered zero streak after established consumption.
+- `METER_MALFUNCTION`: Negative readings ($\ge 5$ days) indicative of CT polarity reversal, or frozen non-zero constant load ($\sigma = 0$ over $\ge 30$ days).
+- `COMMUNICATION_FAILURE`: Severe telemetry dropout ($\ge 45\%$ missingness with $\ge 45$-day continuous blackout).
+- `LEGITIMATE_ABNORMAL_CONSUMPTION`: Unoccupied or vacant premises ($\ge 90\%$ zero readings across entire history without abrupt drop).
+- `SEASONAL_VARIATION`: High cross-month seasonal variability ($\text{CV}_{\text{month}} \ge 0.75$) with weather-correlated cycling.
+- `NORMAL_BEHAVIOUR`: Nominal consumption within historical variance and low anomaly score.
+- `REQUIRES_REVIEW`: Ambiguous or contradictory signals, or insufficient observation history ($< 30$ valid readings).
 
 > [!IMPORTANT]
-> **Architectural Recommendation: KEEP STRICTLY SEPARATE.**
-> Do not concatenate the two raw datasets into a single pooled training matrix.
-> 
-> - **Primary Training Cohort:** Use `data.csv` (42,372 meters over ~3 years) for primary baseline model training, time-series feature engineering, and cross-validation.
-> - **Out-of-Distribution (OOD) Evaluation Cohort:** Use `Electricity_Theft_Data.csv` (9,956 meters) as an independent zero-shot evaluation benchmark to verify model transferability across distinct utility environments.
+> **Confidence Policy:** `cause_confidence` is strictly set to `"NOT_AVAILABLE"` with the explicit domain justification:
+> *"Calibrated cause probabilities require verified multi-class event labels (physical tamper logs, lab meter accuracy tests, gateway ping logs), which are not present in the current raw consumption dataset."*
+
+### 2. Operational Field Inspection Prioritization (`src/classification/inspection_priority.py`)
+Synthesizes anomaly severity, revenue/safety exposure, corroborating indicators, and telemetry data quality into five operational tiers:
+- **Tiers:** `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `ROUTINE`.
+- **Revenue Exposure:** Weights baseline load magnitude ($\ge 25\text{ units/day}$ = VERY_HIGH revenue impact).
+- **Corroborating Evidence:** Counts independent physical/statistical signals (drop ratio, zero streaks, negative readings, abnormal volatility).
+- **Data Quality Safeguards:** Meters with $< 30$ valid readings are automatically downgraded to `LOW` or `ROUTINE` with a clear explanation to prevent wasting field crews.
+- **Telecom Re-routing:** Suspected communication failures are prioritized for AMI network/DCU maintenance rather than revenue audits.
+
+### 3. Forensic Investigation Dossiers & Multi-Format Exports (`src/explainability/investigation_report.py`)
+Generates comprehensive, immutable investigation case reports containing:
+- Executive summary, inspection priority, and recommended diagnostic action.
+- Telemetry baseline vs actual deviations.
+- Top contributing anomaly features with directional interpretation.
+- Observed facts vs competing hypotheses and contradicting constraints.
+- Candidate label agreement benchmark.
+- **Exports Supported:**
+  - **JSON (`to_json`):** Machine-readable case file for utility billing integration.
+  - **CSV (`to_csv`):** Flattened summary table for batch database ingestion.
+  - **Markdown (`to_markdown`):** Full human-readable audit narrative.
+  - **PDF (`generate_pdf`):** Professional vector PDF report powered by ReportLab with headers, metadata tables, findings, hypotheses, and compliance disclaimers.
+
+### 4. Benchmark False-Positive Analysis (`reports/false_positive_analysis_report.md`)
+Empirical audit of 6,356 test-cohort consumers with ground-truth candidate labels:
+- **Benchmark False Positives:** 658 unlabelled consumers flagged at threshold $0.50$ (False Positive Rate: 11.32%).
+- **Dominant Root-Cause Drivers:**
+  - **41.6% (274 meters):** `PROLONGED_VACANCY_ZEROES` (median zero streak: 169.5 days).
+  - **36.2% (238 meters):** `SEVERE_UNLABELLED_DROP` (unlabelled drop; historical audits lacked complete coverage).
+  - **15.2% (100 meters):** `HIGH_DATA_MISSINGNESS` (AMI gateway blackouts misidentified as theft).
+  - **2.4% (16 meters):** `EXTREME_VOLATILITY` (seasonal or small commercial intermittent usage).
+  - **4.6% (30 meters):** Other subtle deviations.
+- **Field Crew Dispatch Economics:**
+  - At threshold $0.10$, False Alarm Rate is $64.77\%$ (3,766 false dispatches).
+  - Raising threshold to $0.60$ drops the False Alarm Rate to $5.33\%$, increases precision to $19.27\%$, and cuts false dispatches by **$91.7\%$**.
+  - Re-routing communication dropouts and checking vacancy registries eliminates over **$55\%$** of false field audits.
 
 ---
 
-## 🛠️ Data Preprocessing & Validation Pipeline
+## 💻 Streamlit Investigation Center & Dashboard
 
-The pipeline enforces rigorous data hygiene without silent data destruction:
-
-1. **Chronological Sorting:** Replaces lexical string sorting with ISO date mapping (`YYYY-MM-DD`).
-2. **Zero vs. Missing Distinction:**
-   - Missing readings (`NaN`) are preserved as `None` with quality flag `MISSING_VALUE`. **They are never silently imputed as 0.0.**
-   - Genuine `0.0` readings are preserved with quality flag `ZERO_READING` to differentiate seasonal vacancies or disconnections from communication dropouts.
-3. **Negative Reading Tagging:** Flagged with `NEGATIVE_READING` rather than clipped to zero, maintaining physical evidence of reverse CT wiring or unmetered solar injection.
-4. **Outlier Flagging:** Values exceeding 1,000 units are tagged with `OUTLIER_HIGH` for engineer inspection.
-5. **Traceable Quarantine:** Every excluded or malformed row is logged to `data/processed/quarantined_records.csv` with a forensic reason.
-6. **High-Performance Memory Management:** Chunked and vectorized NumPy/Pandas processing (`pd.melt`) ensures the 175 MB dataset processes in seconds with minimal RAM overhead.
-7. **Indexed SQLite Persistence:** Ingests standardized consumption records and consumer labels into `database/gridguard.db` with B-tree indices on `consumer_id` and `timestamp`.
-
-### Standardized Output Schemas
-
-#### 1. Standardized Consumption Record (`standardized_consumption`)
-| Column | Type | Description |
-|---|---|---|
-| `consumer_id` | `VARCHAR` | Unique consumer identifier string |
-| `timestamp` | `VARCHAR` | ISO measurement date (`YYYY-MM-DD`) |
-| `consumption_value` | `FLOAT` | Energy consumption measurement (null if missing) |
-| `source_dataset` | `VARCHAR` | Originating raw CSV filename |
-| `source_label` | `FLOAT` | Original raw label associated with consumer |
-| `source_label_column` | `VARCHAR` | Original label column name (`FLAG`, `CHK_STATE`) |
-| `data_quality_flags` | `VARCHAR` | Quality flags (`VALID`, `ZERO_READING`, `NEGATIVE_READING`, `MISSING_VALUE`, `OUTLIER_HIGH`) |
-
-#### 2. Consumer Label Registry (`consumer_labels`)
-| Column | Type | Description |
-|---|---|---|
-| `consumer_id` | `VARCHAR` | Unique consumer identifier string |
-| `source_dataset` | `VARCHAR` | Source dataset (`data.csv` or `Electricity_Theft_Data.csv`) |
-| `source_label_column` | `VARCHAR` | `FLAG` or `CHK_STATE` |
-| `source_label` | `FLOAT` | `0.0` (normal) or `1.0` (flagged candidate) |
-| `total_days` | `INT` | Total calendar days tracked |
-| `recorded_days` | `INT` | Days with non-null measurements |
-| `missing_days` | `INT` | Count of absent readings |
-| `zero_days` | `INT` | Count of 0.0 readings |
-| `negative_days` | `INT` | Count of negative readings |
-| `mean_consumption` | `FLOAT` | Mean daily consumption |
-| `max_consumption` | `FLOAT` | Maximum daily consumption |
-
----
-
-## 🏗️ Repository Architecture
-
-```
-GridGuard AI/
-├── app.py                     # Streamlit web dashboard with interactive Data Explorer
-├── requirements.txt           # Core project dependencies
-├── .env.example               # Environment variables template
-├── .gitignore                 # Version control exclusion rules
-├── README.md                  # System documentation & setup guide
-├── config/
-│   ├── __init__.py
-│   └── settings.py            # Centralized paths and settings dataclass
-├── data/
-│   ├── raw/
-│   │   ├── data.csv                   # Raw SGCC dataset (175 MB)
-│   │   └── Electricity_Theft_Data.csv # Raw 2015 dataset (15 MB)
-│   ├── processed/
-│   │   ├── dataset_inspection.json    # Inspection metadata summary
-│   │   ├── dataset_compatibility.json # Cross-dataset compatibility metrics
-│   │   ├── data_quality_report.json   # Validation transformation audit
-│   │   ├── consumer_labels.csv        # 52,328 standardized consumer records
-│   │   ├── quarantined_records.csv    # Traceable audit log of excluded records
-│   │   └── standardized_consumption_sample.csv # 1.39M long-format readings
-│   └── synthetic/             # Future simulated tamper scenarios
-├── database/
-│   └── gridguard.db           # Indexed SQLite database with standardized tables
-├── models/                    # Serialized ML model registry
-├── reports/
-│   ├── dataset_inspection_report.md     # Markdown inspection report
-│   ├── data_quality_report.md           # Markdown data quality report
-│   └── dataset_compatibility_report.md  # Markdown cross-dataset compatibility report
-├── logs/                      # Runtime application logs
-├── src/
-│   ├── __init__.py
-│   ├── data/
-│   │   ├── __init__.py
-│   │   ├── schemas.py         # Standardized dataclasses and quality flags
-│   │   ├── dataset_inspector.py # Chronological parsing, gap detection, profiling
-│   │   ├── validation.py      # ID, label, timestamp, and profile validators
-│   │   ├── adapters.py        # Wide-to-long transformation and pipeline runner
-│   │   └── compatibility.py   # Cross-dataset comparative assessment
-│   ├── features/              # Feature engineering (Phase 3)
-│   ├── detection/             # Anomaly scoring & ML detectors (Phase 3)
-│   ├── classification/        # Root-cause diagnostics (Phase 3)
-│   ├── explainability/        # SHAP attribution & field summaries (Phase 4)
-│   ├── energy_accounting/     # Feeder balance reconciliation (Phase 4)
-│   ├── simulator/             # Virtual smart-meter telemetry generator
-│   └── services/              # Persistence and backend integration
-└── tests/
-    ├── __init__.py
-    ├── test_app.py            # Configuration and initialization tests
-    ├── test_dataset_inspector.py # Date sorting, gap detection, malformed row tests
-    ├── test_validation.py     # Domain validation rules and quality flags tests
-    ├── test_adapters.py       # Wide-to-long conversion, hygiene, real data slice
-    └── test_compatibility.py  # Compatibility assessment tests
-```
-
----
-
-## 🚀 Execution Guide (Windows PowerShell)
-
-### 1. Environment Setup
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-
-### 2. Run Data Inspection Pipeline
-Inspects raw datasets, detects date sequence gaps, checks malformed rows, and generates JSON + Markdown reports:
-```powershell
-python src/data/dataset_inspector.py
-```
-
-### 3. Run Ingestion, Validation & SQLite Pipeline
-Extracts consumer labels, quarantines malformed records, converts wide-to-long, tags quality flags, and indexes SQLite storage:
-```powershell
-python src/data/adapters.py
-```
-
-### 4. Run Cross-Dataset Compatibility Assessment
-Evaluates identifier formats, temporal overlap, and generates compatibility reports:
-```powershell
-python src/data/compatibility.py
-```
-
-### 5. Run the Full Automated Test Suite
-Runs all 23 unit, validation, adapter, compatibility, and real-data integration tests:
-```powershell
-python -m unittest discover tests -v
-```
-*(Or with Pytest if installed: `pytest -v`)*
-
-### 6. Launch the Interactive Dashboard
+Launch the interactive dashboard with:
 ```powershell
 streamlit run app.py
 ```
-Open your browser to `http://localhost:8501`. Navigate between:
-- **📊 Data Explorer & Pipeline:** Interactive inspection, label distribution charts, individual smart-meter time-series curves, compatibility metrics, and quarantine audit logs.
-- **🏛️ Architecture & Roadmap:** Architectural pillars and engineering roadmap.
+
+### Dashboard Modules:
+1. **🕵️ Investigation Center:**
+   - **Consumer Investigation Dossier:** Filter review pool by priority, minimum score, or Consumer ID; view real-time metric badges, priority rationale, interactive Plotly telemetry charts with baseline means, observed facts vs hypotheses cards, and one-click JSON, CSV, and PDF downloads.
+   - **False-Positive & Dispatch Audit:** Interactive charts showing root-cause driver breakdown, Precision-Recall operating trade-off curves, and cohort distribution comparisons.
+2. **🤖 ML Anomaly Detection:** In-distribution ROC/PR metrics, confusion matrices, consumer anomaly rankings, and forensic explanations.
+3. **📊 Data Explorer & Pipeline:** Raw dataset dimensions, calendar coverage, missing/zero reading distributions, and quarantine audit table.
+4. **🏛️ Architecture & Roadmap:** Architectural pillars, module status, and release milestones.
+
+---
+
+## 🧪 Automated Test Suite
+
+The repository maintains strict verification across all modules:
+
+```powershell
+# Run the complete test suite (all 67 passing unit tests)
+python -m unittest discover tests -v
+```
+
+### Test Coverage Highlights:
+- `tests/test_cause_assessment.py`: 9 tests verifying normal, theft, meter malfunction (negative readings and frozen register), communication failure, seasonal variation, vacancy, and insufficient history handling.
+- `tests/test_inspection_priority.py`: 5 tests verifying CRITICAL escalation, ROUTINE baseline, short-history safety downgrades, and telecom routing.
+- `tests/test_investigation_report.py`: 4 tests verifying report structure, JSON/CSV serialization, Markdown formatting, and ReportLab PDF binary generation.
+- `tests/test_false_positive_analysis.py`: 4 tests verifying confusion counts, driver categorization, sensitivity curve sweeps, and markdown report generation.
+- `tests/test_isolation_forest.py` & `test_statistical_detector.py`: Model fitting, reproducibility with seeds, and quantile learning.
+- `tests/test_model_evaluation.py`: Zero consumer-level partition leakage and optimal threshold searches.
+- `tests/test_consumer_profiles.py` & `test_time_series_features.py`: Statistical profile extractions, causal rolling MAD, and baseline reduction streaks.
+- `tests/test_adapters.py`, `test_validation.py`, `test_compatibility.py`: Data ingestion, schema validation, and quarantine rules.
 
 ---
 
@@ -220,7 +177,7 @@ Open your browser to `http://localhost:8501`. Navigate between:
 | Phase | Title | Scope & Deliverables | Status |
 |---|---|---|---|
 | **Phase 1** | **Project Initialization** | Directory structure, settings, `.gitignore`, `.env.example`, initial tests | **Completed** |
-| **Phase 2** | **Data Foundation & Hygiene** | Ingestion pipeline, chronological date parsing, wide-to-long adapters, quarantine audit, SQLite indexing, Data Explorer dashboard | **Completed** |
-| **Phase 3** | **Feature Engineering & ML Detection** | Rolling consumption variance, Peak-to-Average Ratio (PAR), zero-reading streaks, Isolation Forests, supervised theft classifier, cause disambiguation | Staged Next |
-| **Phase 4** | **Explainability & Accounting** | SHAP explanations, field inspection notes, feeder/DT energy balance engine | Planned |
-| **Phase 5** | **Backend API & Streaming Ops** | Virtual smart-meter simulator, FastAPI endpoints, continuous alerting | Planned |
+| **Phase 2** | **Data Foundation & Hygiene** | Ingestion pipeline, chronological date parsing, wide-to-long adapters, quarantine audit, SQLite indexing | **Completed** |
+| **Phase 3** | **Profiling & Baseline ML Detection** | 25 profile features, causal time-series features, Statistical detector, Isolation Forest, non-leaking split, transfer evaluation, forensic explanations | **Completed** |
+| **Phase 4** | **Root-Cause Assessment & Investigation Reports** | Evidence-based cause disambiguation, inspection prioritization, PDF/JSON/CSV investigation dossiers, empirical false-positive analysis | **Completed** |
+| **Phase 5** | **Feeder/DT Energy Accounting & Virtual AMI Simulator** | Distribution transformer balance reconciliation, virtual smart-meter streaming simulator, FastAPI endpoints | Staged Next |

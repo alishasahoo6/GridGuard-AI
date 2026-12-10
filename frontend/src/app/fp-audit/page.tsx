@@ -1,0 +1,342 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Activity, AlertTriangle, Crosshair, ShieldAlert } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { FalsePositiveResponse, gridGuardApi } from "@/lib/api";
+import { KpiCard } from "@/components/ui/KpiCard";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatePanel } from "@/components/ui/StatePanel";
+import { ChartContainer } from "@/components/ui/ChartContainer";
+
+export default function FalsePositiveAuditPage() {
+  const [data, setData] = useState<FalsePositiveResponse | null>(null);
+  const [selectedThreshold, setSelectedThreshold] = useState<number>(0.5);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await gridGuardApi.getFalsePositives();
+      setData(res);
+      setSelectedThreshold(res.false_positive_analysis.threshold_used ?? 0.5);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load false-positive analysis");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  if (loading) return <StatePanel state="loading" title="Loading false-positive & dispatch audit" />;
+  if (error) return <StatePanel state="error" message={error} onRetry={loadData} />;
+  if (!data) return <StatePanel state="empty" />;
+
+  const fp = data.false_positive_analysis;
+  const sensitivity = fp.threshold_sensitivity ?? [];
+  const activePoint =
+    sensitivity.find((s) => Math.abs(s.threshold - selectedThreshold) < 0.001) ?? null;
+
+  const precision = activePoint ? activePoint.precision : fp.precision;
+  const recall = activePoint ? activePoint.recall : fp.recall;
+  const fpr = activePoint ? activePoint.false_positive_rate : fp.false_positive_rate;
+  const f1 = activePoint ? activePoint.f1_score : fp.f1_score;
+
+  // Confusion counts for default 0.50 (exact from JSON), or TP/FP counts at selected threshold
+  const totalPos = fp.confusion_counts.true_positives + fp.confusion_counts.false_negatives;
+  const totalNeg = fp.confusion_counts.false_positives + fp.confusion_counts.true_negatives;
+  const tpCount = activePoint ? activePoint.tp_count : fp.confusion_counts.true_positives;
+  const fpCount = activePoint ? activePoint.fp_count : fp.confusion_counts.false_positives;
+  const fnCount = totalPos - tpCount;
+  const tnCount = totalNeg - fpCount;
+
+  const driverData = Object.entries(fp.driver_breakdown ?? {}).map(([name, val]) => ({
+    driver: name.replaceAll("_", " "),
+    count: val.count,
+    percentage: val.percentage,
+  }));
+
+  const fdr = fpCount + tpCount > 0 ? (fpCount / (fpCount + tpCount)) * 100 : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">
+        {data.disclosure} Candidate labels (`FLAG`) represent historical inspection flags across multi-month windows, not per-day verified theft events.
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard
+          label="Evaluated Cohort"
+          value={fp.total_evaluated.toLocaleString()}
+          accent="cyan"
+          icon={<Activity className="h-3.5 w-3.5" />}
+          subtext={`Active τ = ${selectedThreshold.toFixed(1)}`}
+        />
+        <KpiCard
+          label="Precision (PPV)"
+          value={`${(precision * 100).toFixed(2)}%`}
+          accent="blue"
+          icon={<Crosshair className="h-3.5 w-3.5" />}
+          subtext={`F1 Score: ${f1.toFixed(4)}`}
+        />
+        <KpiCard
+          label="Recall (TPR)"
+          value={`${(recall * 100).toFixed(2)}%`}
+          accent="green"
+          icon={<ShieldAlert className="h-3.5 w-3.5" />}
+          subtext={`${tpCount} / ${totalPos} candidate positives`}
+        />
+        <KpiCard
+          label="False-Positive Rate"
+          value={`${(fpr * 100).toFixed(2)}%`}
+          delta={`FDR ${fdr.toFixed(1)}%`}
+          deltaTone="negative"
+          accent="red"
+          icon={<AlertTriangle className="h-3.5 w-3.5" />}
+          subtext={`${fpCount.toLocaleString()} unlabelled alerts`}
+        />
+      </div>
+
+      {/* Threshold Selector & Confusion Matrix */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-5">
+          <ChartContainer
+            title="Candidate-Label Confusion Matrix"
+            subtitle="Explore precision/recall & dispatch waste across thresholds"
+            action={
+              <select
+                value={selectedThreshold}
+                onChange={(e) => setSelectedThreshold(Number(e.target.value))}
+                aria-label="Decision threshold"
+                className="rounded border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1 font-mono-telemetry text-xs text-[#F8FAFC]"
+              >
+                {sensitivity.map((s) => (
+                  <option key={s.threshold} value={s.threshold}>
+                    τ = {s.threshold.toFixed(1)}
+                  </option>
+                ))}
+              </select>
+            }
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <div className="text-[10px] font-semibold uppercase text-emerald-300">
+                  True Positives (Concordant)
+                </div>
+                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#10B981]">
+                  {tpCount.toLocaleString()}
+                </div>
+                <div className="mt-1 text-[11px] text-[#94A3B8]">
+                  Flagged & candidate label = 1
+                </div>
+              </div>
+
+              <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3">
+                <div className="text-[10px] font-semibold uppercase text-red-300">
+                  False Positives (Dispatch Risk)
+                </div>
+                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#EF4444]">
+                  {fpCount.toLocaleString()}
+                </div>
+                <div className="mt-1 text-[11px] text-[#94A3B8]">
+                  Flagged & candidate label = 0
+                </div>
+              </div>
+
+              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
+                <div className="text-[10px] font-semibold uppercase text-amber-300">
+                  False Negatives (Missed)
+                </div>
+                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#F59E0B]">
+                  {fnCount.toLocaleString()}
+                </div>
+                <div className="mt-1 text-[11px] text-[#94A3B8]">
+                  Below τ & candidate label = 1
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[#1E293B] bg-[#0B0F17] p-3">
+                <div className="text-[10px] font-semibold uppercase text-[#94A3B8]">
+                  True Negatives (Routine)
+                </div>
+                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#F8FAFC]">
+                  {tnCount.toLocaleString()}
+                </div>
+                <div className="mt-1 text-[11px] text-[#64748B]">
+                  Below τ & candidate label = 0
+                </div>
+              </div>
+            </div>
+          </ChartContainer>
+        </div>
+
+        {/* Threshold Sensitivity Curve */}
+        <div className="xl:col-span-7">
+          <ChartContainer
+            title="Threshold Sensitivity Analysis (τ = 0.1 → 0.9)"
+            subtitle="Trade-off between Recall, Precision, F1, and False-Positive Rate"
+          >
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={sensitivity} margin={{ top: 10, right: 16, bottom: 24, left: 8 }}>
+                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="threshold"
+                    tick={{ fill: "#94A3B8", fontSize: 10 }}
+                    label={{
+                      value: "Decision Threshold (τ)",
+                      position: "insideBottom",
+                      offset: -12,
+                      fill: "#64748B",
+                      fontSize: 10,
+                    }}
+                  />
+                  <YAxis
+                    domain={[0, 1]}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={46}
+                    label={{
+                      value: "Rate / Score",
+                      angle: -90,
+                      position: "insideLeft",
+                      fill: "#64748B",
+                      fontSize: 10,
+                    }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#111827",
+                      borderColor: "#334155",
+                      fontSize: "11px",
+                      color: "#F8FAFC",
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
+                  <ReferenceLine
+                    x={selectedThreshold}
+                    stroke="#F8FAFC"
+                    strokeDasharray="4 4"
+                    label={{
+                      value: `τ=${selectedThreshold.toFixed(1)}`,
+                      fill: "#F8FAFC",
+                      fontSize: 10,
+                      position: "insideTopRight",
+                    }}
+                  />
+                  <Line type="monotone" dataKey="precision" name="Precision" stroke="#3B82F6" strokeWidth={2} />
+                  <Line type="monotone" dataKey="recall" name="Recall" stroke="#10B981" strokeWidth={2} />
+                  <Line type="monotone" dataKey="f1_score" name="F1 Score" stroke="#06B6D4" strokeWidth={2} />
+                  <Line type="monotone" dataKey="false_positive_rate" name="FPR" stroke="#EF4444" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </ChartContainer>
+        </div>
+      </div>
+
+      {/* Driver Breakdown + Segment Feature Distributions */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-6">
+          <ChartContainer
+            title="False-Positive Driver Breakdown (at Baseline τ = 0.50)"
+            subtitle="Root causes behind unlabelled high-score alerts (658 FPs)"
+          >
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={driverData} margin={{ top: 8, right: 16, bottom: 26, left: 8 }}>
+                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="driver"
+                    tick={{ fill: "#94A3B8", fontSize: 9 }}
+                    interval={0}
+                    angle={-12}
+                    textAnchor="end"
+                    height={46}
+                  />
+                  <YAxis
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={46}
+                    label={{
+                      value: "FP Count",
+                      angle: -90,
+                      position: "insideLeft",
+                      fill: "#64748B",
+                      fontSize: 10,
+                    }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#111827",
+                      borderColor: "#334155",
+                      fontSize: "11px",
+                      color: "#F8FAFC",
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
+                  <Bar dataKey="count" name="False-Positive Consumers" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </ChartContainer>
+        </div>
+
+        <div className="xl:col-span-6">
+          <ChartContainer
+            title="Cohort Feature Medians (TP vs. FP vs. TN)"
+            subtitle="Why causal filtering separates vacancy/blackouts from candidate anomalies"
+            action={<StatusBadge label="Persisted Audit" status="info" />}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#1E293B] text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                    <th className="py-2 pr-3">Feature</th>
+                    <th className="py-2 pr-3 text-right">FP Median</th>
+                    <th className="py-2 pr-3 text-right">TP Median</th>
+                    <th className="py-2 text-right">TN Median</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1E293B] font-mono-telemetry">
+                  {Object.entries(fp.segment_distributions ?? {}).map(([feat, segs]) => (
+                    <tr key={feat}>
+                      <td className="py-2.5 pr-3 font-sans text-[#F8FAFC]">
+                        {feat.replaceAll("_", " ")}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right text-[#EF4444]">
+                        {segs.False_Positives?.median.toFixed(3) ?? "—"}
+                      </td>
+                      <td className="py-2.5 pr-3 text-right text-[#10B981]">
+                        {segs.True_Positives?.median.toFixed(3) ?? "—"}
+                      </td>
+                      <td className="py-2.5 text-right text-[#94A3B8]">
+                        {segs.True_Negatives?.median.toFixed(3) ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartContainer>
+        </div>
+      </div>
+    </div>
+  );
+}

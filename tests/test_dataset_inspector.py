@@ -99,6 +99,20 @@ class TestDatasetInspector(unittest.TestCase):
             self.assertEqual(result.zero_consumption_cells, 1)
             self.assertEqual(result.missing_consumption_cells, 1)
 
+    def test_duplicate_timestamps_and_missing_calendar_dates(self) -> None:
+        """Verify handling of duplicate date headers and multiple gap detection."""
+        # 1. Duplicate dates in header
+        cols_with_dups = ["CONS_NO", "2014/1/1", "2014/1/1", "2014/1/2", "2014/1/5"]
+        sorted_dates, non_dates, _ = parse_and_sort_date_columns(cols_with_dups)
+        self.assertEqual(len(sorted_dates), 4)
+
+        # 2. find_calendar_gaps on sequence with duplicates and missing dates
+        # Gaps between 2014/1/2 and 2014/1/5 are 2014-01-03 and 2014-01-04
+        expected_days, missing = find_calendar_gaps(sorted_dates)
+        self.assertEqual(expected_days, 5)  # Jan 1, 2, 3, 4, 5 = 5 calendar days
+        self.assertEqual(missing, ["2014-01-03", "2014-01-04"])
+
 
 if __name__ == "__main__":
     unittest.main()
+

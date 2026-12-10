@@ -177,3 +177,4 @@ def validate_consumer_profile(
         "negative_days": negative_count,
         "max_missing_streak": streak_info["max_missing_streak"],
     }
+

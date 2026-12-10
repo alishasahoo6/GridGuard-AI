@@ -264,6 +264,21 @@ def assess_probable_cause(
         "not established in the current raw consumption dataset."
     )
 
+    # Streaming outage evidence does not require a consumption baseline.
+    trailing_missing_days = feature_row.get("trailing_missing_days")
+    if trailing_missing_days is not None and trailing_missing_days >= 3:
+        observed_facts.append(f"Telemetry is missing for the latest {trailing_missing_days} consecutive calendar days.")
+        return CauseAssessmentResult(
+            consumer_id=consumer_id,
+            probable_cause=CauseCategory.COMMUNICATION_FAILURE,
+            cause_confidence=confidence,
+            cause_confidence_explanation=confidence_explanation,
+            observed_facts=observed_facts,
+            competing_hypotheses=["AMI gateway outage or meter disconnection."],
+            contradicting_evidence=[],
+            recommended_diagnostic_action="Query AMI network management system to check neighboring meters on the same DCU.",
+        )
+
     # --- 2. Evaluate Insufficient History (< min_history_days) ---
     if effective_valid_days < cfg.min_history_days:
         competing_hypotheses.append("New consumer connection or recently installed smart meter.")
@@ -409,7 +424,7 @@ def assess_probable_cause(
     has_severe_macro_drop = drop_ratio < 0.40
     has_unexplained_zero_streak = zero_streak >= 21 and drop_ratio < 0.60
 
-    if (has_severe_macro_drop or has_unexplained_zero_streak) and has_established_baseline:
+    if (has_severe_macro_drop or has_unexplained_zero_streak) and has_established_baseline and not trailing_missing_days:
         competing_hypotheses.append("Unmetered bypass jumper or phase diversion installed before meter.")
         competing_hypotheses.append("Strong permanent magnet applied to slow electronic/electromechanical register.")
         competing_hypotheses.append("Legitimate premise abandonment, household relocation, or solar PV commissioning.")
@@ -432,7 +447,7 @@ def assess_probable_cause(
         )
 
     # --- 9. Evaluate Telemetry / Communication Failure Pattern ---
-    if missing_ratio >= 0.45 and missing_streak >= 45:
+    if trailing_missing_days is None and missing_ratio >= 0.45 and missing_streak >= 45:
         competing_hypotheses.append("Cellular or RF mesh gateway communication outage.")
         competing_hypotheses.append("Consumer de-energized meter or physical meter disconnection.")
         contradicting_evidence.append("Telemetry dropout without verified gateway failure log cannot rule out meter tampering.")

@@ -68,6 +68,7 @@ class TestProjectInitialization(unittest.TestCase):
             "src.energy_accounting",
             "src.simulator",
             "src.services",
+            "src.ui",
         ]
         for mod_name in submodules:
             with self.subTest(module=mod_name):

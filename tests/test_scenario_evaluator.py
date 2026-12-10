@@ -9,6 +9,9 @@ import unittest
 import pandas as pd
 
 from src.simulator.anomaly_injector import AnomalyScenario
+from src.services.alert_service import AlertCategory, AlertService
+from src.simulator.stream_generator import StreamReading
+from src.simulator.stream_processor import CausalStreamProcessor
 from src.simulator.scenario_evaluator import (
     ScenarioEvaluationResult,
     evaluate_all_ten_scenarios,
@@ -76,6 +79,51 @@ class TestScenarioEvaluator(unittest.TestCase):
         self.assertIn("DUPLICATE_READINGS", scenario_names)
         self.assertIn("OUT_OF_ORDER_READINGS", scenario_names)
         self.assertIn("REVERSE_FLOW", scenario_names)
+        self.assertEqual([r.scenario_name for r in results if not r.is_correct], [])
+
+    def test_blackout_routes_before_consumption_history_is_available(self) -> None:
+        res, assessments, alerts = evaluate_scenario(
+            scenario=AnomalyScenario.COMMUNICATION_BLACKOUT,
+            start_step=0,
+            total_steps=10,
+        )
+        self.assertTrue(res.is_correct)
+        self.assertEqual(res.alert_delay_days, 2)
+        self.assertEqual(assessments[-1].valid_days_in_window, 0)
+        self.assertEqual(assessments[-1].probable_cause, "COMMUNICATION_FAILURE")
+        self.assertTrue(all(asm.consumption_value is None for asm in assessments))
+        self.assertEqual({alert.category for alert in alerts}, {AlertCategory.COMMUNICATION_DROPOUT})
+
+    def test_intermittent_missing_readings_do_not_trigger_blackout(self) -> None:
+        processor = CausalStreamProcessor()
+        service = AlertService()
+        for step, value in enumerate([12.0, None, None, 14.0, None, 13.0, None], start=1):
+            assessment = processor.ingest_reading(StreamReading("C1", f"2026-01-{step:02d}", value))
+            self.assertNotEqual(assessment.probable_cause, "COMMUNICATION_FAILURE")
+            self.assertIsNone(service.evaluate_assessment(assessment))
+        self.assertEqual(assessment.valid_days_in_window, 3)
+
+    def test_genuine_zero_readings_keep_consumption_alerts(self) -> None:
+        res, assessments, alerts = evaluate_scenario(
+            scenario=AnomalyScenario.PROLONGED_ZERO,
+            severity=1.0,
+        )
+        self.assertTrue(res.is_correct)
+        self.assertEqual(assessments[-1].consumption_value, 0.0)
+        self.assertEqual(assessments[-1].valid_days_in_window, 30)
+        self.assertEqual(res.first_alert_category, AlertCategory.ABNORMAL_CONSUMPTION.value)
+        self.assertNotIn(AlertCategory.COMMUNICATION_DROPOUT, {alert.category for alert in alerts})
+
+    def test_blackout_clears_on_first_restored_reading(self) -> None:
+        _, assessments, alerts = evaluate_scenario(
+            scenario=AnomalyScenario.COMMUNICATION_BLACKOUT,
+            duration_steps=5,
+        )
+        self.assertEqual(assessments[19].probable_cause, "COMMUNICATION_FAILURE")
+        self.assertIsNotNone(assessments[20].consumption_value)
+        self.assertNotEqual(assessments[20].probable_cause, "COMMUNICATION_FAILURE")
+        self.assertTrue(alerts)
+        self.assertTrue(all(alert.timestamp < assessments[20].timestamp for alert in alerts))
 
     def test_meter_malfunction_flags_hardware_category(self) -> None:
         """Verify meter malfunction scenario flags METER_MALFUNCTION alert category."""
@@ -109,8 +157,16 @@ class TestScenarioEvaluator(unittest.TestCase):
         report = generate_scenario_evaluation_report(results, trace_df)
         self.assertIn("# GridGuard AI — Phase 8.2: Deterministic Streaming Scenario Evaluation Report", report)
         self.assertIn("Summary of All 10 Deterministic Streaming Scenarios", report)
-        self.assertIn("Root-Cause Explanation: Why Score is ~0.3754 and Priority is LOW", report)
+        self.assertIn("Sustained Drop Score and Priority", report)
         self.assertIn("Operational Alert Routing Audit", report)
+        self.assertIn("Communication Blackout (PASS)", report)
+        blackout = next(r for r in results if r.scenario_name == "COMMUNICATION_BLACKOUT")
+        blackout.is_correct = False
+        blackout.first_alert_category = None
+        blackout.notes = "Target alert categories during the blackout: none."
+        failed_report = generate_scenario_evaluation_report(results, trace_df)
+        self.assertIn("Communication Blackout (FAIL)", failed_report)
+        self.assertIn("First operational alert category **none**", failed_report)
 
 
 if __name__ == "__main__":

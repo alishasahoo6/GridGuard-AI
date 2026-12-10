@@ -1,8 +1,19 @@
 """Internal application services and integration layer.
 
-Planned responsibilities:
-- SQLite persistence helpers and ORM/query utilities.
-- Notification and alert dispatch services for grid dispatchers.
-- FastAPI routing endpoints for enterprise utility integrations.
+Provides real-time operational alerting, deduplication, and dispatch services
+for GridGuard AI.
 """
 
+from src.services.alert_service import (
+    AlertCategory,
+    AlertRecord,
+    AlertSeverity,
+    AlertService,
+)
+
+__all__ = [
+    "AlertSeverity",
+    "AlertCategory",
+    "AlertRecord",
+    "AlertService",
+]

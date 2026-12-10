@@ -7,7 +7,7 @@ statistical and ML anomaly detectors in real time with high-resolution latency t
 
 from collections import deque
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 from pathlib import Path
 import time
@@ -165,6 +165,17 @@ class CausalStreamProcessor:
         )
         feature_dict["total_days"] = len(buf)
         feature_dict["consumer_id"] = cid
+        # Measure the outage at this reading, excluding older gaps and future readings.
+        expected_date = datetime.strptime(reading_date, "%Y-%m-%d")
+        trailing_missing_days = 0
+        for date, value in zip(reversed(dates), reversed(readings_arr)):
+            if date > expected_date:
+                continue
+            if date != expected_date or not np.isnan(value):
+                break
+            trailing_missing_days += 1
+            expected_date -= timedelta(days=1)
+        feature_dict["trailing_missing_days"] = trailing_missing_days
         feat_series = pd.Series(feature_dict)
 
         # 6. Incremental Anomaly Scoring
