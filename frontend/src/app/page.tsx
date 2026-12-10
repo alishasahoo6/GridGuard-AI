@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { SgccEvidence, SgccExamples } from "@/components/ResearchEvidence";
+import { ReviewForm, SgccEvidence, SgccExamples } from "@/components/ResearchEvidence";
 import Link from "next/link";
 import {
   Activity,
@@ -527,6 +527,7 @@ export default function ConsumerDossierPage() {
               </div>
 
               {selected && (selected.source_dataset ?? outOfCohortProfile?.source_dataset) === "data.csv" && <SgccEvidence key={selected.consumer_id} consumer={selected.consumer_id} />}
+              {selected && (selected.source_dataset ?? outOfCohortProfile?.source_dataset) && <ReviewForm key={selected.consumer_id} cohort="sgcc" subject={(selected.source_dataset ?? outOfCohortProfile?.source_dataset)+":"+selected.consumer_id} />}
               {outOfCohortProfile && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
                   <div className="font-semibold text-[#F8FAFC]">
