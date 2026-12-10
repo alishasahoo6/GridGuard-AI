@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { SgccEvidence, SgccExamples } from "@/components/ResearchEvidence";
 import Link from "next/link";
 import {
   Activity,
@@ -293,6 +294,8 @@ export default function ConsumerDossierPage() {
 
   return (
     <div className="space-y-4">
+      <Link className="text-cyan-300 underline" href="/ceew">Indian CEEW telemetry investigations</Link>
+      <SgccExamples />
       {disclosure && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">
           {disclosure} Historical datasets (`data.csv` / `Electricity_Theft_Data.csv`) do not document physical units; values are reported in raw consumption units/day.
@@ -523,6 +526,7 @@ export default function ConsumerDossierPage() {
                 </div>
               </div>
 
+              {selected && (selected.source_dataset ?? outOfCohortProfile?.source_dataset) === "data.csv" && <SgccEvidence key={selected.consumer_id} consumer={selected.consumer_id} />}
               {outOfCohortProfile && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
                   <div className="font-semibold text-[#F8FAFC]">
