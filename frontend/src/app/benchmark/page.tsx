@@ -141,7 +141,7 @@ export default function ModelBenchmarkPage() {
                 : "border-[#1E293B] bg-[#0B0F17] text-[#94A3B8]"
             }`}
           >
-            Holdout Test (data.csv • 6,356)
+            Legacy Operational Evaluation (data.csv • 6,356)
           </button>
           <button
             type="button"
@@ -152,7 +152,7 @@ export default function ModelBenchmarkPage() {
                 : "border-[#1E293B] bg-[#0B0F17] text-[#94A3B8]"
             }`}
           >
-            Zero-Shot OOD Transfer (Dataset B • 9,956)
+            Separate-File Transfer Benchmark (Dataset B • 9,956)
           </button>
         </div>
       </div>
@@ -164,7 +164,7 @@ export default function ModelBenchmarkPage() {
           value={activeMetrics ? activeMetrics.roc_auc.toFixed(4) : "—"}
           accent="cyan"
           icon={<BarChart3 className="h-3.5 w-3.5" />}
-          subtext={cohort === "test" ? "In-distribution test" : "Zero-shot OOD transfer"}
+          subtext={cohort === "test" ? "Legacy operational evaluation" : "Separate-file transfer benchmark"}
         />
         <KpiCard
           label="PR-AUC"
@@ -260,6 +260,7 @@ export default function ModelBenchmarkPage() {
                       fill="#06B6D4"
                       fillOpacity={0.15}
                       strokeWidth={2}
+                      isAnimationActive={false}
                     />
                     <ReferenceLine
                       segment={[
@@ -346,6 +347,7 @@ export default function ModelBenchmarkPage() {
                       stroke="#3B82F6"
                       strokeWidth={2}
                       dot={false}
+                      isAnimationActive={false}
                     />
                     <ReferenceLine
                       y={0.0853}
@@ -370,8 +372,8 @@ export default function ModelBenchmarkPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-7">
           <ChartContainer
-            title="Model Comparison & Zero-Shot Transfer Benchmark"
-            subtitle="In-distribution (data.csv) vs. Out-of-Distribution (Electricity_Theft_Data.csv)"
+            title="Model Comparison & Separate-File Transfer Benchmark"
+            subtitle="Legacy operational evaluation (data.csv) vs. Separate-file transfer (Electricity_Theft_Data.csv)"
           >
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -398,10 +400,10 @@ export default function ModelBenchmarkPage() {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
-                  <Bar dataKey="iforest_test" name="IForest (Test)" fill="#06B6D4" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="iforest_ood" name="IForest (OOD)" fill="#10B981" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="stat_test" name="Stat (Test)" fill="#3B82F6" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="stat_ood" name="Stat (OOD)" fill="#F59E0B" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="iforest_test" name="IForest (Test)" fill="#06B6D4" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="iforest_ood" name="IForest (OOD)" fill="#10B981" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="stat_test" name="Stat (Test)" fill="#3B82F6" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="stat_ood" name="Stat (OOD)" fill="#F59E0B" radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

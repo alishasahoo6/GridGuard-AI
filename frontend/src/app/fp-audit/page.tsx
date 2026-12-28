@@ -241,10 +241,10 @@ export default function FalsePositiveAuditPage() {
                       position: "insideTopRight",
                     }}
                   />
-                  <Line type="monotone" dataKey="precision" name="Precision" stroke="#3B82F6" strokeWidth={2} />
-                  <Line type="monotone" dataKey="recall" name="Recall" stroke="#10B981" strokeWidth={2} />
-                  <Line type="monotone" dataKey="f1_score" name="F1 Score" stroke="#06B6D4" strokeWidth={2} />
-                  <Line type="monotone" dataKey="false_positive_rate" name="FPR" stroke="#EF4444" strokeWidth={2} />
+                  <Line type="monotone" dataKey="precision" name="Precision" stroke="#3B82F6" strokeWidth={2} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="recall" name="Recall" stroke="#10B981" strokeWidth={2} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="f1_score" name="F1 Score" stroke="#06B6D4" strokeWidth={2} isAnimationActive={false} />
+                  <Line type="monotone" dataKey="false_positive_rate" name="FPR" stroke="#EF4444" strokeWidth={2} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -291,7 +291,7 @@ export default function FalsePositiveAuditPage() {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
-                  <Bar dataKey="count" name="False-Positive Consumers" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" name="False-Positive Consumers" fill="#F59E0B" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

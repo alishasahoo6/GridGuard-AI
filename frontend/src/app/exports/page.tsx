@@ -81,7 +81,10 @@ export default function ExportsPage() {
       key: "filename",
       header: "Filename",
       render: (r) => (
-        <span className="font-mono-telemetry font-medium text-[#06B6D4]">
+        <span
+          title={r.filename}
+          className="block max-w-[190px] truncate font-mono-telemetry font-medium text-[#06B6D4]"
+        >
           {r.filename}
         </span>
       ),
@@ -116,14 +119,14 @@ export default function ExportsPage() {
           <button
             type="button"
             onClick={() => void handlePreview(r)}
-            className="inline-flex items-center gap-1 rounded border border-[#334155] bg-[#1E293B] px-2 py-1 text-[11px] text-[#F8FAFC] hover:bg-[#334155]"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#334155] bg-[#1E293B] px-2 py-1 text-[11px] text-[#F8FAFC] hover:bg-[#334155]"
           >
             <Eye className="h-3 w-3" /> Preview
           </button>
           <a
             href={gridGuardApi.getReportDownloadUrl(r.filename)}
             download={r.filename}
-            className="inline-flex items-center gap-1 rounded border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-2 py-1 text-[11px] text-[#06B6D4] hover:bg-[#06B6D4]/25"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-2 py-1 text-[11px] text-[#06B6D4] hover:bg-[#06B6D4]/25"
           >
             <Download className="h-3 w-3" /> Download
           </a>

@@ -1,0 +1,413 @@
+{
+  "schema": "gridguard-7.7-v1",
+  "python": "3.13.9",
+  "packages": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "torch": "2.9.1+cpu",
+    "scipy": "1.18.1",
+    "numba": "0.63.1",
+    "joblib": "1.5.2",
+    "scikit-learn": "1.7.2",
+    "lightgbm": "4.6.0",
+    "psutil": "7.0.0",
+    "llvmlite": "0.46.0"
+  },
+  "features": [
+    "total_days",
+    "mean_consumption",
+    "median_consumption",
+    "std_consumption",
+    "p25_consumption",
+    "p75_consumption",
+    "iqr_consumption",
+    "cv_consumption",
+    "zero_reading_count",
+    "zero_reading_ratio",
+    "missing_reading_count",
+    "missing_reading_ratio",
+    "max_missing_streak",
+    "max_zero_streak",
+    "mean_daily_abs_change",
+    "median_daily_abs_change",
+    "std_daily_abs_change",
+    "relative_daily_change",
+    "positive_change_frequency",
+    "negative_change_frequency",
+    "half_period_drop_ratio",
+    "trend_slope",
+    "monthly_cv",
+    "valid_days_count",
+    "usable_history_ratio",
+    "outlier_count_high",
+    "negative_reading_count"
+  ],
+  "tree": {
+    "family": "lgb",
+    "view": "full",
+    "weight": 1.0,
+    "params": {
+      "n_estimators": 800,
+      "max_depth": -1,
+      "num_leaves": 15,
+      "learning_rate": 0.025,
+      "min_child_samples": 60,
+      "reg_lambda": 10,
+      "reg_alpha": 1,
+      "subsample": 0.75,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.75
+    }
+  },
+  "policies": {
+    "365_12": {
+      "rocket": 0.15790014368405741,
+      "p90": 17.812559999999998,
+      "train": 14107,
+      "clean": {
+        "arm": "clean",
+        "threshold": 0.16343659427831575,
+        "epochs": 8
+      },
+      "robust": {
+        "arm": "augmented",
+        "threshold": 0.16657493561629622,
+        "epochs": 13
+      }
+    },
+    "365_02": {
+      "rocket": 0.18542818228225774,
+      "p90": 17.842720000000003,
+      "train": 14110,
+      "clean": {
+        "arm": "clean",
+        "threshold": 0.1786768072244176,
+        "epochs": 9
+      },
+      "robust": {
+        "arm": "augmented",
+        "threshold": 0.22002336214195717,
+        "epochs": 11
+      }
+    },
+    "365_01": {
+      "rocket": 0.13560889870804319,
+      "p90": 17.8497,
+      "train": 14111,
+      "clean": {
+        "arm": "clean",
+        "threshold": 0.1573319459374302,
+        "epochs": 6
+      },
+      "robust": {
+        "arm": "augmented",
+        "threshold": 0.128985119025732,
+        "epochs": 15
+      }
+    },
+    "1035_12": {
+      "rocket": 0.17806208396630888,
+      "p90": 16.84354,
+      "train": 8385,
+      "clean": {
+        "arm": "stats",
+        "threshold": 0.20696749250054663,
+        "epochs": 10
+      },
+      "robust": {
+        "arm": "augmented",
+        "threshold": 0.15254156399135654,
+        "epochs": 15
+      }
+    },
+    "1035_02": {
+      "rocket": 0.15784316428541395,
+      "p90": 16.84838,
+      "train": 8464,
+      "clean": {
+        "arm": "stats",
+        "threshold": 0.2517139549040694,
+        "epochs": 12
+      },
+      "robust": {
+        "arm": "augmented",
+        "threshold": 0.1796970123872354,
+        "epochs": 13
+      }
+    },
+    "1035_01": {
+      "rocket": 0.1515181554114475,
+      "p90": 16.84198,
+      "train": 8469,
+      "clean": {
+        "arm": "stats",
+        "threshold": 0.23575256001396472,
+        "epochs": 11
+      },
+      "robust": {
+        "arm": "augmented",
+        "threshold": 0.1859007868467347,
+        "epochs": 14
+      }
+    }
+  },
+  "audit": {
+    "links": {
+      "literal_cross_source_ids": 0,
+      "relative_raw": {
+        "unique": 49598,
+        "repeated_groups": 154,
+        "repeated_rows": 2884,
+        "cross_exact_groups": 2,
+        "near_pairs": 24709,
+        "cross_near_pairs": 18,
+        "cross_rows": 74,
+        "links_across_components": 24863,
+        "confirmation": {
+          "linked_to_all_development": 120,
+          "linked_to_retained_development": 119,
+          "exact_final_year_with_development": 0
+        },
+        "designated_holdout": {
+          "linked_to_all_development": 572,
+          "linked_to_retained_development": 567,
+          "exact_final_year_with_development": 0
+        }
+      },
+      "relative_absolute": {
+        "unique": 49598,
+        "repeated_groups": 154,
+        "repeated_rows": 2884,
+        "cross_exact_groups": 2,
+        "near_pairs": 24709,
+        "cross_near_pairs": 18,
+        "cross_rows": 74,
+        "links_across_components": 24863,
+        "confirmation": {
+          "linked_to_all_development": 120,
+          "linked_to_retained_development": 119,
+          "exact_final_year_with_development": 0
+        },
+        "designated_holdout": {
+          "linked_to_all_development": 572,
+          "linked_to_retained_development": 567,
+          "exact_final_year_with_development": 0
+        }
+      },
+      "relative_shape": {
+        "unique": 49579,
+        "repeated_groups": 171,
+        "repeated_rows": 2920,
+        "cross_exact_groups": 2,
+        "near_pairs": 22864,
+        "cross_near_pairs": 14,
+        "cross_rows": 74,
+        "links_across_components": 23035,
+        "confirmation": {
+          "linked_to_all_development": 120,
+          "linked_to_retained_development": 119,
+          "exact_final_year_with_development": 0
+        },
+        "designated_holdout": {
+          "linked_to_all_development": 572,
+          "linked_to_retained_development": 567,
+          "exact_final_year_with_development": 0
+        }
+      },
+      "aligned_raw": {
+        "unique": 38419,
+        "repeated_groups": 141,
+        "repeated_rows": 14050,
+        "cross_exact_groups": 1,
+        "near_pairs": 14410,
+        "cross_near_pairs": 23,
+        "cross_rows": 11845,
+        "links_across_components": 14551
+      },
+      "aligned_absolute": {
+        "unique": 38419,
+        "repeated_groups": 141,
+        "repeated_rows": 14050,
+        "cross_exact_groups": 1,
+        "near_pairs": 14410,
+        "cross_near_pairs": 23,
+        "cross_rows": 11845,
+        "links_across_components": 14551
+      }
+    },
+    "tracks": {
+      "confirmation_365": {
+        "source_rows": 7158,
+        "valid_ids": 7158,
+        "year_eligible": 7158,
+        "history_eligible": 7158,
+        "linked_excluded": 122,
+        "retained": 7036,
+        "fraction": 0.9829561329980442,
+        "development_links": 120,
+        "confirmation_historical_links": 120,
+        "components": 7030,
+        "roster": "238fa91282e9b3452219477d239fc36efcef24949e8c4a21357850cd6f006ba9",
+        "scopes": {
+          "12": 2309,
+          "02": 2356,
+          "01": 2371
+        }
+      },
+      "confirmation_1035": {
+        "source_rows": 7158,
+        "valid_ids": 7158,
+        "year_eligible": 7158,
+        "history_eligible": 4295,
+        "linked_excluded": 73,
+        "retained": 4222,
+        "fraction": 0.5898295613299804,
+        "development_links": 71,
+        "confirmation_historical_links": 71,
+        "components": 4221,
+        "roster": "034f912f959957f8366af1a693a1953a824f0d0214e4aae5f6f44437ff7d639e",
+        "scopes": {
+          "12": 1395,
+          "02": 1392,
+          "01": 1435
+        }
+      },
+      "historical_365": {
+        "source_rows": 11778,
+        "valid_ids": 11778,
+        "year_eligible": 11744,
+        "history_eligible": 11744,
+        "linked_excluded": 580,
+        "retained": 11164,
+        "fraction": 0.9478689081338088,
+        "development_links": 572,
+        "confirmation_historical_links": 573,
+        "components": 11120,
+        "roster": "7fce3347a38425d43deb407ad1c7fa6f6f1e52d5262cbf61c5e3514dff0e2777",
+        "scopes": {
+          "12": 3718,
+          "02": 3669,
+          "01": 3777
+        }
+      },
+      "historical_1035": {
+        "source_rows": 11778,
+        "valid_ids": 11778,
+        "year_eligible": 11744,
+        "history_eligible": 7051,
+        "linked_excluded": 316,
+        "retained": 6735,
+        "fraction": 0.5718288334182374,
+        "development_links": 308,
+        "confirmation_historical_links": 314,
+        "components": 6713,
+        "roster": "7a6ff74c25e41969dbb1d0c1fb457d6ec9081b59ae057448bd1094992f1c6aef",
+        "scopes": {
+          "12": 2211,
+          "02": 2224,
+          "01": 2300
+        }
+      },
+      "external_365": {
+        "source_rows": 9957,
+        "valid_ids": 9956,
+        "year_eligible": 9513,
+        "history_eligible": 9513,
+        "linked_excluded": 0,
+        "retained": 9513,
+        "fraction": 0.9554082554986442,
+        "components": 8778,
+        "roster": "057141a2c4771af3366d7c2967bff532ac61b21306418d78b5018da8f32a0e76",
+        "scopes": {
+          "12": 3126,
+          "02": 2942,
+          "01": 3445
+        }
+      }
+    },
+    "historical": {
+      "365": {
+        "legacy_only": 5014,
+        "both": 882,
+        "phase6_only": 5268
+      },
+      "1035": {
+        "legacy_only": 3035,
+        "both": 533,
+        "phase6_only": 3167
+      }
+    },
+    "development_exclusions": 281,
+    "eligible_external_aligned_links": 0,
+    "eligible_external_relative_links": 0
+  },
+  "files": {
+    "artifacts/ml-research/phase-6-1-results/external_manifest.csv": "a241fe95a5e0bcba717e84451c16a347622288607e9c97cdd17bf70f14a5a3ba",
+    "artifacts/ml-research/phase-6-1-results/historical_seed42_split.csv": "5ebe6d520a2a4ba6b8c846ddacaaffe17e6b9335cfa8bdba1494bdcbad608f6c",
+    "artifacts/ml-research/phase-6-1-results/primary_split.csv": "2f3baef4a07d91885888d4361efa5d52acc8757dc836c758405cfa9c168455e2",
+    "artifacts/ml-research/phase-7-1-foundation/sgcc_frozen_manifest.csv": "90898821b42e53e00cf14fe270361accec7151dc1221363808d91752dba0a5f4",
+    "artifacts/ml-research/phase-7-2a-benchmark/config.json": "99595fdf5ffd063d42134e447eba0f9bb88c77d8a4e64ef918ca313cb2ea8015",
+    "artifacts/ml-research/phase-7-3a-sequences/audit.json": "23d6bd5b36da54376c69fca1af737c2e633536cbd9911b3bc18ca64e3c45b9f9",
+    "artifacts/ml-research/phase-7-3a-sequences/calendar.npy": "72fd5d1241ae5552a5345534be2e1ea1c8590b062132fb5510901af332850e33",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/common_1035/01/policy.json": "2f9f267d711556e2fef0d6d7c42d2052d2e047679aea6bc2f66009846353e870",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/common_1035/01/tree.joblib": "52c5eab982ebaabd90e514cf5c5180e9eb72aa72e17bd947f01372b3a60fb27e",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/common_1035/02/policy.json": "6410ea83a488aaa19d830a65e6ed5603d44ff69115fc2f0f4ae6db078f3bb3f0",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/common_1035/02/tree.joblib": "ce13102a2a168270b244164a49410c1f7656fe79968cbb152195967093d100f1",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/common_1035/12/policy.json": "c9732c2965def1d9d61f1e9ae3a64538ea34bd7f12458c083813a03e6b469b0b",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/common_1035/12/tree.joblib": "1b32ae862374e4ae9d3bb5bb03357939286ba0537d4970bc6794533dde72babc",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/year_365/01/policy.json": "1b185800baac63cbc6c244ab7895dce4873846ea08909846ead2fa47da628289",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/year_365/01/tree.joblib": "c2f05f1e359ab3ef75263f7d23024dd56c2526d36a632fdd4e0983d350db8360",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/year_365/02/policy.json": "05d37f950d3cf644a0b1ac3cc61c2fb88792b414d30c7281099b72a4515299e1",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/year_365/02/tree.joblib": "6f40200fc11d34fdf8926ae799067279ad0e0d6059ccea28b587da4518d118d9",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/year_365/12/policy.json": "60082df2c9d4353aa7ce0ab11ce97fe84fe9423b614424810d1d0df7806228c1",
+    "artifacts/ml-research/phase-7-3a-sequences/fits/year_365/12/tree.joblib": "6c49b92a1e4882fc09057d0ee567b45fbb85cc4bdbeb6062e8c2a9c677d58cdb",
+    "artifacts/ml-research/phase-7-3a-sequences/membership.csv": "f8e19865ef92b5344c242315d7cc6e1e3e78fe3891f2e1c7bcc8acd1452b754d",
+    "artifacts/ml-research/phase-7-3b-masked/common/augmented/01/model.pt": "a9682baf5207a995ea2f4233f2de76680b59b3d70ce23ebf62feacc4476e2b04",
+    "artifacts/ml-research/phase-7-3b-masked/common/augmented/01/policy.json": "0578178c5925ecb52b007933c19d254939f3937f3396558837e6e0421b5ef33f",
+    "artifacts/ml-research/phase-7-3b-masked/common/augmented/02/model.pt": "c35ee9bee16da9f996425e20e94b4e5bee93749bcd40402fb472f0c58ab41cf1",
+    "artifacts/ml-research/phase-7-3b-masked/common/augmented/02/policy.json": "3ad5c013c5c2f35a3279f7109101ffffad0e8594f2566f0333a521e95c3c91b5",
+    "artifacts/ml-research/phase-7-3b-masked/common/augmented/12/model.pt": "baae6e89b5e05b38ca8c22457f258b59c99a29a2367563fb2ef5ef4eb1dae8c3",
+    "artifacts/ml-research/phase-7-3b-masked/common/augmented/12/policy.json": "b7b9e616cf13b8a1d6914b6397a3c4fab041d45e9aeb5e60829be4b042b3afb3",
+    "artifacts/ml-research/phase-7-3b-masked/common/predictions/clean.npz": "2af3e1f6095f3c0884cedc8d2b6aa3747e894881ac7f5d77b1762895b6a555a7",
+    "artifacts/ml-research/phase-7-3b-masked/common/predictions/order.csv": "32e1673ef146ca7678984cf407cbdc28cd4cb7eb032b9929f42a2568784968d1",
+    "artifacts/ml-research/phase-7-3b-masked/common/predictions/recent90.npz": "0abd7e13633b37fc29c9b80b1cc7757dea4112a3a612cc2501bb0fc607e3ee03",
+    "artifacts/ml-research/phase-7-3b-masked/common/stats/01/model.pt": "19693c83aaa108a21d87b539139572982e6d7e9b323e4e56ecc26b56865a5b25",
+    "artifacts/ml-research/phase-7-3b-masked/common/stats/01/policy.json": "c34efd78fd6f0f3dda43be10e1e0d0282c44714fa9de3e54558d42abc4a80033",
+    "artifacts/ml-research/phase-7-3b-masked/common/stats/02/model.pt": "20c4b3b71adf8689358276fefcbe87d62302f61a3f095f65b1f60cb15b650569",
+    "artifacts/ml-research/phase-7-3b-masked/common/stats/02/policy.json": "0d4fe6e8296d71bd75644d16aa8563f9d0651108ec04ba524b2ce6b690b8d3c8",
+    "artifacts/ml-research/phase-7-3b-masked/common/stats/12/model.pt": "7de61dbc74999b37caab34ebdf24f3c4b81a5490f4d6a77c897feeb554e8878a",
+    "artifacts/ml-research/phase-7-3b-masked/common/stats/12/policy.json": "45ac13d7538349bde3fe79051db036f80eaefc73dfa1b4f58716db5be7afec97",
+    "artifacts/ml-research/phase-7-3b-masked/config.json": "8c9828a72bacad053c1a0caa2eb8fa3aad520a218cdf95749808773ca98c2ecf",
+    "artifacts/ml-research/phase-7-3b-masked/plan.json": "ce923518775217517b60434e22dd8723152d945d405c19f3e8963d2abae91102",
+    "artifacts/ml-research/phase-7-3b-masked/verification.json": "cb6094d71d95b47dadb806aad18096f4f0a2abec1d14d5dd7157dd166b8a55f5",
+    "artifacts/ml-research/phase-7-3b-masked/year/augmented/01/model.pt": "e12ddd7086340a00dc6dd05b55d46498c96a90b877ba5631377e2d06fd799160",
+    "artifacts/ml-research/phase-7-3b-masked/year/augmented/01/policy.json": "f08a2e6d5f41a92b10a5c8cab4c4136d7840307d7055156f6f55f5d719de83da",
+    "artifacts/ml-research/phase-7-3b-masked/year/augmented/02/model.pt": "87432925c05f6485c53e2e1a124812818b052cf805e57072e4fac2f528d6a70c",
+    "artifacts/ml-research/phase-7-3b-masked/year/augmented/02/policy.json": "1d0d63efaf0742fc0565d08817853987dc911de0aef16a959b704c73e4875299",
+    "artifacts/ml-research/phase-7-3b-masked/year/augmented/12/model.pt": "4f69d66945f079a7e5fa94a9630ea19841d0dc09b42c4603ec258373682bbc2a",
+    "artifacts/ml-research/phase-7-3b-masked/year/augmented/12/policy.json": "fff4a67ecfa3c1a2cdcff0a4c22fbe12ed66a38554285970eee62690b49797b1",
+    "artifacts/ml-research/phase-7-3b-masked/year/clean/01/model.pt": "51bbcd72ec3ec0e164d652ac1cb15a5115e2e0a923c5d29f9cdf77984b1ac71e",
+    "artifacts/ml-research/phase-7-3b-masked/year/clean/01/policy.json": "ce81ce59ec18b130c652155d46666b710bff27a176b7a319ee6cb56079d63731",
+    "artifacts/ml-research/phase-7-3b-masked/year/clean/02/model.pt": "2ad12f5c9143298943882ca10f4bf65937f5017a39d61c108aa8e8dcb4b1d7e2",
+    "artifacts/ml-research/phase-7-3b-masked/year/clean/02/policy.json": "5f8931edfa34360f289468068b5e4f35e35625a66ecd9ac7a7e57fbe1b104512",
+    "artifacts/ml-research/phase-7-3b-masked/year/clean/12/model.pt": "bb46d80a89cbe0d0544b5809ac755d30398ce59a88d69ab1f59f6425bcd81f35",
+    "artifacts/ml-research/phase-7-3b-masked/year/clean/12/policy.json": "ac6e26fb3d96eb61036a8dee9dc3f6da479d0b025ac416ddecaf9784e35e26fe",
+    "artifacts/ml-research/phase-7-3b-masked/year/predictions/clean.npz": "793f5a94e572db7b8cdf1e0245e4df1173f4634b61a091b2d85d110ec8f4827e",
+    "artifacts/ml-research/phase-7-3b-masked/year/predictions/order.csv": "0a56e52f1afccca4ddcf18dfec15b122a3e629b385232ba4022d132d2c49d6ef",
+    "artifacts/ml-research/phase-7-3b-masked/year/predictions/recent90.npz": "838ca3ea403e51395f798b0c40a53cc2d3551c8608b5d6d760c0ca496689baff",
+    "data/raw/Electricity_Theft_Data.csv": "b2ce1b256f8fca14416e2bf3201e471a19a41f12eeca4adb4056ad3fc2d42264",
+    "data/raw/data.csv": "99f8fd315626b1f729a9a03a97cb52ed097ab4d43e5771e21554c9e0c369b9b7",
+    "src/detection/research_data.py": "09ffec8bf493c3f956faf6601609670abc7436e6ecac060bdce7dceb3dd97705",
+    "src/detection/research_phase_7_2a.py": "00cfa32c59024a90266d296a7ce2260c2cefc19e59a212fcc1b369096008ef96",
+    "src/detection/research_phase_7_2b.py": "a924c1ab134d349b95775e44c48ccd8ce13bd4c54ac6329bde4d8bfcf643d147",
+    "src/detection/research_phase_7_2b_evaluation.py": "6ee4f6e618347b936be3826a98d8242f17370e4e99c3ac0b8a2ac0c7786c3091",
+    "src/detection/research_phase_7_3a.py": "57e5906e5d394f6ddce30c9badd3b75604bd72ca4d4a6a8a137941946434cc23",
+    "src/detection/research_phase_7_3a_bank.py": "16d39e2cb0f9da3c7b8f1b6df47cc3ef3228291fcbec4600d2f67e5b623635c6",
+    "src/detection/research_phase_7_3a_data.py": "4354da73d6e18040a33c99fc77ae353837d59d20adc483b54991377177cca7bd",
+    "src/detection/research_phase_7_3a_metrics.py": "5e8eeb9849f51f74444c0f345d1e1c82bbc9a6461859d16f0ce7fee3ecfa462d",
+    "src/detection/research_phase_7_3a_rocket.py": "44093e5a65001b81524dae58c6fb8b94e74fdcedc9073ee89354f3a629d4b4c8",
+    "src/detection/research_phase_7_3b.py": "c02adb962a998a2f7a9a5cc876501f82ab368961aa53e5395402bafb74476ea0",
+    "src/detection/research_phase_7_3b_data.py": "3d5246a2fdd9a8cabad4602dc648ec8f6c65fac6fea229ded64f30b01d70ddc9",
+    "src/features/consumer_profiles.py": "43fb51f49902198809a460657a137bdbc4fdb224af467995e3738f585970c2a2"
+  }
+}

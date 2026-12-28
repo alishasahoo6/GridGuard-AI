@@ -324,6 +324,7 @@ export default function StreamingPage() {
                         strokeWidth={2}
                         dot={false}
                         connectNulls={false}
+                        isAnimationActive={false}
                       />
                       <Line
                         yAxisId="score"
@@ -333,6 +334,7 @@ export default function StreamingPage() {
                         stroke="#EF4444"
                         strokeWidth={1.5}
                         dot={false}
+                        isAnimationActive={false}
                       />
                     </LineChart>
                   </ResponsiveContainer>

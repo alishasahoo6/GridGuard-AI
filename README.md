@@ -4,6 +4,26 @@
 
 GridGuard AI is a software-centric electricity analytics platform engineered to detect non-technical losses (NTL / electricity theft), diagnose meter malfunctions, recognize communication dropouts, reconcile feeder/transformer energy balance, and continuously monitor smart-meter streams through an integrated virtual simulator.
 
+## Electrical calculations
+
+The [Phase 8.1 guide and feasibility matrix](reports/phase_8_1_electrical_foundation.md) explain which quantities the local datasets support. The [offline Python package](src/electrical/) covers AC power, interval integration, configurable voltage and frequency screens, equipment loading, resistive losses and energy balances. Run `python -B -m src.electrical.audit` with the local pilot files or `python -B -m unittest discover -s tests -p "test_electrical_*.py"` without private data.
+
+The [Phase 8.2 diagnostic report](reports/phase_8_2_electrical_diagnostics.md) covers both CEEW pilots, event timing, threshold sensitivity and positive-energy readings with zero current. Run `python -B -m src.electrical.evaluate` with the local reconciled pilot to generate the private event archive. The three GET endpoints under `/api/v1/electrical/diagnostics` use the existing local research key and serve saved evidence only.
+
+The [Phase 8.3 engineering report](reports/phase_8_3_transformer_feeder.md) covers transformer loading, conductor losses, efficiency and synchronized feeder balances with uncertainty. Rebuild 11 synthetic scenarios with `python -B -m src.simulator.distribution_study`. The GET endpoints under `/api/v1/electrical/feeders` serve only these simulations.
+
+The [Phase 8.4 power-quality report](reports/phase_8_4_power_quality.md) details voltage and frequency deviations on real CEEW records and separate synthetic checks for power factor, harmonics, imbalance and measurement uncertainty. The GET endpoints under `/api/v1/electrical/power-quality` keep field and simulation evidence separate.
+
+The [Phase 9.1 reasoning report](reports/phase_9_1_electrical_fault_reasoning.md) describes rule-based review of candidate electrical problems and their counterevidence. Build the local case archive with `python -B -m src.fault_reasoning.study` and inspect it through the read-only endpoints under `/api/v1/electrical/reasoning`.
+
+## ML Research Lab
+
+Phase 7.8 is accepted and the optimization cycle is closed. **Both confirmation tracks failed the frozen research criteria.** The Phase 7.3B clean and robust blends remain offline comparators alongside the MiniROCKET reference. The operational rankings, alerts and review workflow remain separate.
+
+Open the [local ML Research Lab](http://127.0.0.1:3000/research) to compare the 365-day and 1,035-day panels, inspect budget and gap trade-offs, review subgroup errors or check a saved prediction by exact ID. The [local setup guide](reports/phase_7_9_research_api.md#using-the-local-api) covers the private artifacts and nine read-only endpoints. Access is disabled until the API operator sets `GRIDGUARD_RESEARCH_TOKEN`. Keep the key out of the frontend, source control and logs.
+
+FLAG and CHK_STATE are undated retrospective proxies. A high score cannot establish theft or authorize enforcement. The long confirmation panel contained only 307 proxy positives, capping P@500 at 61.4%. The original 70% requirement remains a failed check.
+
 ---
 
 ## 📌 Executive Summary & Problem Domain
@@ -27,7 +47,7 @@ The platform data foundation is powered by two real Advanced Metering Infrastruc
 - **Origin:** State Grid Corporation of China (SGCC) public research benchmark for electricity theft detection.
 - **Dimensions:** 42,372 rows × 1,036 columns (~167 MB).
 - **Consumer Identifier:** `CONS_NO` — 32-character hexadecimal MD5 hash strings. 100% unique, 0 missing.
-- **Candidate Label:** `FLAG` — Binary flag where `0` = normal / unflagged (38,757 consumers, 91.47%), `1` = flagged for non-technical loss (3,615 consumers, 8.53%).
+- **Candidate Label:** `FLAG` — Binary proxy where `0` = unflagged (38,757 consumers, 91.47%), `1` = flagged for non-technical loss (3,615 consumers, 8.53%).
 - **Temporal Coverage:** 1,034 calendar days (`2014-01-01` to `2016-10-31`).
   - *Chronological Reordering:* The raw file columns are sorted lexically (e.g., `2014/1/1`, `2014/1/10`...); our pipeline parses and strictly sorts columns chronologically.
   - *Calendar Sequence Gap:* Exactly one calendar date is absent in the 1,035-day sequence: `2016-09-18`.
@@ -37,7 +57,7 @@ The platform data foundation is powered by two real Advanced Metering Infrastruc
 - **Origin:** Distribution utility smart-meter cohort for calendar year 2015.
 - **Dimensions:** 9,957 rows × 367 columns (~14.4 MB).
 - **Consumer Identifier:** `CONS_NO` — 9 to 10 digit numerical account identifier strings (e.g., `8546920085`).
-- **Candidate Label:** `CHK_STATE` — Binary flag where `0` = normal (8,562 consumers, 86.00%), `1` = theft candidate (1,394 consumers, 14.00%), plus 1 row with NaN.
+- **Candidate Label:** `CHK_STATE` — Binary proxy where `0` = unflagged (8,562 consumers, 86.00%), `1` = flagged (1,394 consumers, 14.00%), plus 1 row with NaN.
 - **Temporal Coverage:** Exactly 365 days of calendar year 2015 (`2015-01-01` to `2015-12-31`). Header format `%d-%m-%y`.
 - **Malformed Index Row 0 Artifact:**
   - Row 0 contains `CONS_NO: NaN`, `CHK_STATE: NaN`, and sequential day indices `1.0, 2.0, ..., 365.0`. Quarantined in `data/processed/quarantined_records.csv`.

@@ -626,11 +626,13 @@ export default function ConsumerDossierPage() {
                           fill="url(#kwhGrad)"
                           strokeWidth={1.75}
                           connectNulls={false}
+                          isAnimationActive={false}
                         />
                         <Scatter
                           dataKey="anomalyMarker"
                           name="Zero / Negative / High Outlier"
                           fill="#EF4444"
+                          isAnimationActive={false}
                         />
                       </ComposedChart>
                     </ResponsiveContainer>

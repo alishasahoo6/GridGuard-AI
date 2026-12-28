@@ -9,8 +9,10 @@ export interface NavItem {
     | "Activity"
     | "ShieldAlert"
     | "BarChart3"
+    | "FlaskConical"
     | "Database"
-    | "FileText";
+    | "FileText"
+    | "Cpu";
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -27,6 +29,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/accounting",
     domain: "GRID OPERATIONS & DISPATCH",
     iconName: "Zap",
+  },
+  {
+    id: "ceew",
+    label: "Indian CEEW Investigation",
+    href: "/ceew",
+    domain: "GRID OPERATIONS & DISPATCH",
+    iconName: "Cpu",
   },
   {
     id: "streaming",
@@ -48,6 +57,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/benchmark",
     domain: "ANALYTICS & BENCHMARKING",
     iconName: "BarChart3",
+  },
+  {
+    id: "research",
+    label: "ML Research Lab",
+    href: "/research",
+    domain: "ANALYTICS & BENCHMARKING",
+    iconName: "FlaskConical",
   },
   {
     id: "data-health",

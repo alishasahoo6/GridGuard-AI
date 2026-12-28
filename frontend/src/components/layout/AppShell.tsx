@@ -8,8 +8,10 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Database,
   FileText,
+  FlaskConical,
   Menu,
   Search,
   ShieldAlert,
@@ -25,8 +27,10 @@ const ICONS: Record<NavItem["iconName"], React.ComponentType<{ className?: strin
   Activity,
   ShieldAlert,
   BarChart3,
+  Cpu,
   Database,
   FileText,
+  FlaskConical,
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -119,6 +123,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Link
                         key={item.id}
                         href={item.href}
+                        aria-current={isActive ? "page" : undefined}
+                        aria-label={item.label}
                         onClick={() => setMobileOpen(false)}
                         title={collapsed ? item.label : undefined}
                         className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${

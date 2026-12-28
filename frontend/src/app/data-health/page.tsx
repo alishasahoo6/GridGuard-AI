@@ -247,9 +247,9 @@ export default function DataHealthPage() {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
-                  <Bar dataKey="missing_pct" name="Missing Cells (%)" fill="#F59E0B" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="zero_pct" name="Zero Cells (%)" fill="#06B6D4" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="calendar_cov" name="Calendar Coverage (%)" fill="#10B981" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="missing_pct" name="Missing Cells (%)" fill="#F59E0B" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="zero_pct" name="Zero Cells (%)" fill="#06B6D4" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="calendar_cov" name="Calendar Coverage (%)" fill="#10B981" radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

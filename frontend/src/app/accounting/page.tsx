@@ -331,7 +331,7 @@ export default function AccountingPage() {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
-                  <Bar dataKey="kwh" name="Energy (kWh)" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="kwh" name="Energy (kWh)" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                     {balanceChartData.map((entry, idx) => (
                       <Cell key={idx} fill={entry.fill} />
                     ))}
@@ -415,9 +415,9 @@ export default function AccountingPage() {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
-                  <Bar dataKey="input" name="Input kWh" fill="#3B82F6" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="metered" name="Metered kWh" fill="#10B981" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="residual" name="Residual kWh" fill="#EF4444" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="input" name="Input kWh" fill="#3B82F6" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="metered" name="Metered kWh" fill="#10B981" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="residual" name="Residual kWh" fill="#EF4444" radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

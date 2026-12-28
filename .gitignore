@@ -49,6 +49,8 @@ venv.bak/
 
 # Local research outputs contain consumer identifiers and proxy labels
 /artifacts/ml-research/
+/artifacts/electrical-diagnostics/
+/artifacts/ui-review/phase7.10/
 /scratch/
 
 # Databases & local stores (preserve .gitkeep)
@@ -89,6 +91,24 @@ reports/*
 !reports/phase_6_4b_ceew_preprocessing.md
 !reports/phase_6_4c_ceew_ml_baselines.md
 !reports/phase_6_5a_explainability.md
+!reports/phase_7_1_ml_foundation.md
+!reports/phase_7_2a_ml_benchmark.md
+!reports/phase_7_2b_optimization.md
+!reports/phase_7_2b_sequence_feasibility.md
+!reports/phase_7_3a_time_series_classification.md
+!reports/phase_7_3b_robust_temporal.md
+!reports/phase_7_3c_hybrid_refinement.md
+!reports/phase_7_4_error_intelligence.md
+!reports/phase_7_5_electrical_features.md
+!reports/phase_7_6_dataset_enrichment.md
+!reports/phase_7_7_validation_protocol.md
+!reports/phase_7_8_final_evaluation.md
+!reports/phase_7_9_research_api.md
+!reports/phase_8_1_electrical_foundation.md
+!reports/phase_8_2_electrical_diagnostics.md
+!reports/phase_8_3_transformer_feeder.md
+!reports/phase_8_4_power_quality.md
+!reports/phase_9_1_electrical_fault_reasoning.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png

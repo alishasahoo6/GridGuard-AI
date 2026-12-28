@@ -8,8 +8,13 @@ from fastapi.responses import JSONResponse
 from config.settings import get_settings
 from src.api.routers.accounting import router as accounting_router
 from src.api.routers.consumers import router as consumers_router
+from src.api.routers.electrical_diagnostics import router as electrical_diagnostics_router
+from src.api.routers.fault_reasoning import router as fault_reasoning_router
+from src.api.routers.feeder_diagnostics import router as feeder_diagnostics_router
 from src.api.routers.governance import router as governance_router
 from src.api.routers.models import router as models_router
+from src.api.routers.power_quality import router as power_quality_router
+from src.api.routers.research import router as research_router
 from src.api.routers.streaming import router as streaming_router
 from src.api.routers.research_evidence import router as research_evidence_router
 from src.api.routers.reviews import router as reviews_router
@@ -59,6 +64,11 @@ def create_app() -> FastAPI:
 
     application.include_router(reviews_router)
     application.include_router(research_evidence_router)
+    application.include_router(research_router)
+    application.include_router(electrical_diagnostics_router)
+    application.include_router(feeder_diagnostics_router)
+    application.include_router(power_quality_router)
+    application.include_router(fault_reasoning_router)
     application.include_router(consumers_router)
     application.include_router(accounting_router)
     application.include_router(streaming_router)
