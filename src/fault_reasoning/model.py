@@ -11,6 +11,7 @@ from src.electrical.quality_snapshot import SYNTHETIC
 
 FIELD = {key: source.value for key, source in SOURCES.items()}
 NETWORK = Source.TRANSFORMER_DEMO.value
+METER_DEMO = Source.METER_DEMO.value
 QUALITY = SYNTHETIC
 SOURCES_BY_GROUP = {**FIELD, "network": NETWORK, "power_quality": QUALITY}
 
@@ -26,7 +27,7 @@ class Scope:
     end: datetime | None = None
 
     def __post_init__(self):
-        if self.source not in SOURCES_BY_GROUP.values():
+        if self.source != METER_DEMO and self.source not in SOURCES_BY_GROUP.values():
             raise ValueError("Unsupported diagnostic source")
         if not re.fullmatch(r"[0-9a-f]{64}", self.provenance):
             raise ValueError("Require a SHA-256 evidence reference")
@@ -41,11 +42,14 @@ class Scope:
             if left.tzinfo is None:
                 raise ValueError("Require a synchronized network clock")
         else:
-            if (self.source != FIELD.get(self.run)
+            if self.source == METER_DEMO:
+                if self.equipment != "sim/" + self.run:
+                    raise ValueError("Synthetic meter and run disagree")
+            elif (self.source != FIELD.get(self.run)
                     or not re.fullmatch(self.run[0].upper() + "[0-9]{3}", self.equipment)):
                 raise ValueError("Alias and district disagree")
             if left.tzinfo is not None or any(t.minute % 3 or t.second or t.microsecond for t in (left, right)):
-                raise ValueError("Expected the CEEW three-minute source clock")
+                raise ValueError("Expected the three-minute meter clock")
         object.__setattr__(self, "start", left)
         object.__setattr__(self, "end", right)
 
@@ -54,7 +58,7 @@ class Scope:
         result["start"] = self.start.isoformat() if self.start else None
         result["end_exclusive"] = self.end.isoformat() if self.end else None
         del result["end"]
-        result["is_simulated"] = self.source in (NETWORK, QUALITY)
+        result["is_simulated"] = self.source in (NETWORK, QUALITY, METER_DEMO)
         return result
 
 

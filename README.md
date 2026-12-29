@@ -18,6 +18,8 @@ The [Phase 9.1 reasoning report](reports/phase_9_1_electrical_fault_reasoning.md
 
 The [Phase 9.2 evidence fusion report](reports/phase_9_2_evidence_fusion.md) explains how to rank competing hypotheses within one case and prioritize checks. Use `python -B -m src.evidence_fusion.study` with the matching Phase 8 and 9.1 archives and waveform environment. The private GET endpoints under `/api/v1/electrical/fusion` preserve ties, gaps and source identity. Evidence strength is separate from severity and operational scoring.
 
+The [Phase 9.3 validation report](reports/phase_9_3_diagnostic_validation.md) covers the full path from raw measurements to ranked investigation reports. Run `python -B -m src.diagnostic_validation.study` for the simulation preview. The locked held-out suite and the separate CEEW replay have distinct commands. Only simulations have diagnostic labels.
+
 ## ML Research Lab
 
 Phase 7.8 is accepted and the optimization cycle is closed. **Both confirmation tracks failed the frozen research criteria.** The Phase 7.3B clean and robust blends remain offline comparators alongside the MiniROCKET reference. The operational rankings, alerts and review workflow remain separate.

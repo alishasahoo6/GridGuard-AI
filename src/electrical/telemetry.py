@@ -71,6 +71,21 @@ def ceew_interval(*, source: Source, meter: str, timestamp: datetime, energy_kwh
         raise ValueError("CEEW pilot source required")
     if not isinstance(meter, str) or not meter.startswith(prefix) or not meter[2:].isascii() or not meter[2:].isdigit():
         raise ValueError("Meter does not match the district")
+    return _interval(source, meter, timestamp, energy_kwh, mean_voltage_v, mean_current_a,
+                     frequency_hz, energy_semantics_verified, limits)
+
+
+def simulated_interval(meter: str, timestamp: datetime, energy_kwh, mean_voltage_v,
+                       mean_current_a, frequency_hz) -> Assessment:
+    """Synthetic three-minute imports with known energy semantics and a distinct source."""
+    if not meter.startswith("sim/") or not meter[4:]:
+        raise ValueError("Synthetic meter identity required")
+    return _interval(Source.METER_DEMO, meter, timestamp, energy_kwh, mean_voltage_v,
+                     mean_current_a, frequency_hz, True, CEEW_SCREEN)
+
+
+def _interval(source, meter, timestamp, energy_kwh, mean_voltage_v, mean_current_a,
+              frequency_hz, energy_semantics_verified, limits):
     if (not isinstance(timestamp, datetime) or timestamp.tzinfo is not None
             or timestamp.minute % 3 or timestamp.second or timestamp.microsecond):
         raise ValueError("Expected an offset-naive three-minute timestamp")

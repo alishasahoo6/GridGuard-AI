@@ -5,7 +5,7 @@ from src.electrical.diagnostics import CHANNEL, GAP, GUIDANCE
 from src.energy_accounting.feeder_events import CHECKS
 from src.energy_accounting.transformer import exceeds
 from src.fault_reasoning.engine import reason
-from src.fault_reasoning.model import NETWORK, QUALITY, Packet, Scope
+from src.fault_reasoning.model import METER_DEMO, NETWORK, QUALITY, Packet, Scope
 from src.simulator.distribution import STEP
 
 from .rubric import DEFAULT, Policy, criteria, network_blockers, strength
@@ -97,7 +97,7 @@ def _replay(case):
     expected = scope.record()
     if raw != expected or raw["is_simulated"] is not expected["is_simulated"]:
         raise ValueError("Inconsistent evidence boundary")
-    if (("event_ids" in case and scope.source in (QUALITY, NETWORK))
+    if (("event_ids" in case and scope.source in (QUALITY, NETWORK, METER_DEMO))
             or ("bounded_checks" in case and scope.source != QUALITY)
             or ("events" in case and scope.source != NETWORK)):
         raise ValueError("Mixed diagnostic metadata")
@@ -148,7 +148,7 @@ def _verification(case, values, rows, outcome):
             action = CHECKS["uncertainty_unavailable"]
         elif values.get("nominal_conflicts"):
             action = "Verify calibration, resolution and absolute uncertainty before repeating the checks."
-        elif case["scope"]["is_simulated"]:
+        elif case["scope"]["source"] in (NETWORK, QUALITY):
             action = "Check the measurement coverage and the prerequisites of the requested screen."
         elif not values.get("observed"):
             action = GUIDANCE[GAP][1]

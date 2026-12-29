@@ -106,8 +106,9 @@ class MeterTrace:
     flags: dict[str, np.ndarray]
 
     @classmethod
-    def from_samples(cls, samples: Iterable[Assessment]) -> "MeterTrace":
+    def from_samples(cls, samples: Iterable[Assessment], *, simulated: bool = False) -> "MeterTrace":
         """Validate identity and time before expanding only internal gaps. No imputation."""
+        allowed = (Source.METER_DEMO,) if simulated else (Source.CEEW_BAREILLY, Source.CEEW_MATHURA)
         first = None
         positions, values = [], []
         marked = {kind: [] for kind in (CONFLICT, SUPPLY, INTERRUPTION)}
@@ -116,10 +117,10 @@ class MeterTrace:
             p = sample.power
             if first is None:
                 first = p
-            if (p.source not in (Source.CEEW_BAREILLY, Source.CEEW_MATHURA)
+            if (p.source not in allowed
                     or p.source is not first.source or p.point != first.point
                     or "interval_energy_unverified" in sample.flags):
-                raise ValueError("Require reconciled CEEW samples from a single district and meter")
+                raise ValueError("Require verified samples from one compatible source and meter")
             t = p.start
             if t.tzinfo is not None or t.minute % 3 or t.second or t.microsecond or p.end - t != SLOT:
                 raise ValueError("Expected three-minute CEEW slots")

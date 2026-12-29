@@ -14,12 +14,13 @@ class Source(str, Enum):
     CEEW_BAREILLY = "ceew_bareilly_2019"
     CEEW_MATHURA = "ceew_mathura_2021"
     VIRTUAL_IOT = "simulated_daily_iot"
+    METER_DEMO = "simulated_interval_meter"
     TRANSFORMER_DEMO = "simulated_transformer"
     METERED_NETWORK = "verified_metered_network"
 
     @property
     def simulated(self) -> bool:
-        return self in (Source.VIRTUAL_IOT, Source.TRANSFORMER_DEMO)
+        return self in (Source.VIRTUAL_IOT, Source.METER_DEMO, Source.TRANSFORMER_DEMO)
 
 
 def _time(value: datetime) -> datetime:

@@ -8,7 +8,7 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-**Latest work, 2026-12-30.** Phase 8 is closed. [Phase 9.1 electrical fault reasoning](phase_9_1_electrical_fault_reasoning.md) is accepted. [Phase 9.2 evidence fusion and diagnostic ranking](phase_9_2_evidence_fusion.md) is verified and ready for review. **Await approval before Phase 9.3.** Field events, network simulations, synthetic power-quality fixtures and offline SGCC research remain separate.
+**Latest work, 2026-12-30.** Phase 8 is closed. Phases 9.1 and [9.2](phase_9_2_evidence_fusion.md) are accepted. [Phase 9.3 end-to-end validation](phase_9_3_diagnostic_validation.md) is verified and ready for review. **Await approval before Phase 10.** Field events, household and network simulations, synthetic power-quality fixtures and offline SGCC research remain separate.
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 
@@ -462,4 +462,12 @@ Among 118,668 field windows, 2,909 had simultaneous hypotheses and 1,360 tied fo
 
 Use `python -B -m src.evidence_fusion.study` with the accepted local Phase 8 and 9.1 inputs. The matching Windows environment used Python 3.13.9 and NumPy 2.3.5. The application environment differs in 15 synthetic waveform values. Preserve the exact replay check. Keep the [four ledgers and summary files](../artifacts/electrical-diagnostics/phase-9-2/) local. The [GET-only API](../src/api/routers/evidence_fusion.py) under `/api/v1/electrical/fusion` requires direct loopback and the existing research key.
 
-All 32 focused tests and 237 regressions passed. Two isolated builds matched all six files byte for byte. A separate scan matched 121,147 findings and all 121,977 unique field event IDs. Prior electrical files and frozen research checksums were unchanged. No new dependencies, ML retraining, operational scoring changes or frontend edits. **Await approval before Phase 9.3.**
+All 32 focused tests and 237 regressions passed. Two isolated builds matched all six files byte for byte. A separate scan matched 121,147 findings and all 121,977 unique field event IDs. Prior electrical files and frozen research checksums were unchanged. No new dependencies, ML retraining, operational scoring changes or frontend edits. **Phase 9.2 accepted** at `7614ca3`.
+
+## Phase 9.3 end-to-end diagnostic validation — 30 December 2026
+
+The [engineering report](phase_9_3_diagnostic_validation.md) documents the [locked design](../config/phase_9_3_frozen.json), [pipeline](../src/diagnostic_validation/), validation tables, investigation reports and limitations. Use Python 3.13.9 with NumPy 2.3.5. Run `python -B -m src.diagnostic_validation.study` for preview and add `--final` to replay the frozen simulation panel. Run `python -B -m src.diagnostic_validation.field` separately with the local CEEW and accepted electrical inputs. Keep [all outputs](../artifacts/electrical-diagnostics/phase-9-3/) local.
+
+All 1,344 held-out simulations reproduced. Clean top-1 and top-3 were 80.70% and 92.98% across 228 positives with fractional credit for ties. Eight biased-register cases stayed within the measurement and model allowance. There were zero false alarms in 84 clean controls and 16 in the corresponding noisy controls, all near thresholds. All 564 required abstentions occurred across the four conditions. Missing readings and clock mismatch reduced original-primary top-3 to 15.79% and 10.53%. Median inference through report rendering was 6.32 ms and p95 was 12.19 ms.
+
+All 3,469,875 observed CEEW slots reconciled through 121,977 events and 118,668 case reports. All 724 gaps remained unresolved. No field accuracy estimate is available. All 16 focused tests and 269 regressions passed. Existing archives and research pins matched. No new dependencies, ML retraining, operational scoring changes or frontend edits. Keep SGCC offline. Reserve new configurations for future changes. **Await approval before Phase 10.**
