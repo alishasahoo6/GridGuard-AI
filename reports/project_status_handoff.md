@@ -8,7 +8,23 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-**Latest work, 2026-12-29.** [Phase 8.4](phase_8_4_power_quality.md) is accepted and **Phase 8 is closed**. [Phase 9.1 electrical fault reasoning](phase_9_1_electrical_fault_reasoning.md) is ready for review. Field events, network simulations, synthetic power-quality fixtures and offline SGCC research remain separate. [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models. Await approval before further integration, commit or push.
+**Latest work, 2026-12-30.** Phase 8 is closed. [Phase 9.1 electrical fault reasoning](phase_9_1_electrical_fault_reasoning.md) is accepted. [Phase 9.2 evidence fusion and diagnostic ranking](phase_9_2_evidence_fusion.md) is verified and ready for review. **Await approval before Phase 9.3.** Field events, network simulations, synthetic power-quality fixtures and offline SGCC research remain separate.
+
+[Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
+
+## Permanent Git workflow
+
+Follow [AGENTS.md](../AGENTS.md) after every completed phase. The standing authorization below supersedes earlier phase-specific Git holds. Keep approval gates for subsequent phases.
+
+1. Run focused tests and relevant regressions with existing dependencies. Check affected frozen inputs without retraining or replacing archives. Resolve failures first.
+2. Inspect the working tree, both diffs, untracked candidates and the live tip of `origin/main`. Review all outgoing commits and files for credentials, authorization keys, sensitive information, restricted datasets and oversized files. Preserve unrelated changes.
+3. Update the engineering documentation and this handoff with results, reproduction steps, limitations and approval boundaries.
+4. Stage only reviewed paths. Keep environment files, virtual environments, caches, raw data, private exports and generated archives local. Verify staged paths, `git diff --cached` and `git diff --cached --check`.
+5. Make a descriptive phase-specific local commit. Inspect `git log -1`, `git show --stat HEAD` and `git status --short --branch`.
+6. The user authorizes a routine fast-forward `git push origin main` from local `main` after successful verification. Stop and report a security concern or push conflict. Never force-push or rewrite history.
+7. Compare `git rev-parse HEAD`, `git rev-parse origin/main` and `git ls-remote --heads origin refs/heads/main`. Report the hash, message, push and synchronization status, and any uncommitted files. State when the working tree is clean.
+
+## Historical workspace review
 
 **Purpose:** Give another AI assistant enough verified context about the project to assess its current state and suggest useful next prompts.
 
@@ -16,7 +32,7 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 **Project version in settings:** `0.1.0-alpha`  
 **Validation:** `python -m unittest discover tests -v` — 144 tests passed after installing the already-declared `reportlab` dependency.
 
-> This describes the current working tree, not a tagged release. The repository had extensive modified and untracked files during this review; implementation status and results should be rechecked before treating them as committed or release-ready.
+> This review describes the working tree on 9 December 2026. See the latest phase entry for the current verification results.
 
 ## Phase 6.4C handoff — Indian smart-meter ML baselines
 
@@ -436,4 +452,14 @@ The [engineering report](phase_9_1_electrical_fault_reasoning.md) documents the 
 
 The 121,977 source event IDs mapped exactly once into 118,668 field windows. Multiple hypotheses coexist in 2,909 windows. All 724 telemetry gaps remain unresolved. A further 12 synthetic network cases and eight independent power-quality fixtures test the rules. The engine distinguishes insufficient evidence from no triggered rule. Severity is engineering review priority. Do not infer fault probabilities, theft or confirmed defects from these cases.
 
-All 20 new tests and 177 existing checks passed. Accepted Phase 8 files, research APIs and frozen evidence were preserved. No new dependencies, retraining, scoring changes or frontend edits. **No commit or push. Await approval.**
+All 20 new tests and 177 existing checks passed. Accepted Phase 8 files, research APIs and frozen evidence were preserved. No new dependencies, retraining, scoring changes or frontend edits. **Phase 9.1 accepted.** Commit `e29c2db` records the checkpoint through this phase.
+
+## Phase 9.2 evidence fusion and diagnostic ranking — 30 December 2026
+
+The [engineering report](phase_9_2_evidence_fusion.md) explains the [rubric](../src/evidence_fusion/rubric.py), source boundaries, reproducible checks and policy sensitivity. The [engine](../src/evidence_fusion/engine.py) ranks findings within one case, preserves Phase 9.1 severity and prioritizes verification. Equal support can produce ties. These ordinal judgments cannot establish probability, cause, theft or a confirmed fault.
+
+Among 118,668 field windows, 2,909 had simultaneous hypotheses and 1,360 tied for first. All 724 telemetry gaps stayed unresolved. Removing the missing-context deduction changed the leading set in 334 Bareilly and 444 Mathura windows. Keep statistical current outliers separate from rating-based overload. The 12 network runs and eight power-quality fixtures remain separate from each other and from CEEW.
+
+Use `python -B -m src.evidence_fusion.study` with the accepted local Phase 8 and 9.1 inputs. The matching Windows environment used Python 3.13.9 and NumPy 2.3.5. The application environment differs in 15 synthetic waveform values. Preserve the exact replay check. Keep the [four ledgers and summary files](../artifacts/electrical-diagnostics/phase-9-2/) local. The [GET-only API](../src/api/routers/evidence_fusion.py) under `/api/v1/electrical/fusion` requires direct loopback and the existing research key.
+
+All 32 focused tests and 237 regressions passed. Two isolated builds matched all six files byte for byte. A separate scan matched 121,147 findings and all 121,977 unique field event IDs. Prior electrical files and frozen research checksums were unchanged. No new dependencies, ML retraining, operational scoring changes or frontend edits. **Await approval before Phase 9.3.**

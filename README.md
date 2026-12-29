@@ -16,6 +16,8 @@ The [Phase 8.4 power-quality report](reports/phase_8_4_power_quality.md) details
 
 The [Phase 9.1 reasoning report](reports/phase_9_1_electrical_fault_reasoning.md) describes rule-based review of candidate electrical problems and their counterevidence. Build the local case archive with `python -B -m src.fault_reasoning.study` and inspect it through the read-only endpoints under `/api/v1/electrical/reasoning`.
 
+The [Phase 9.2 evidence fusion report](reports/phase_9_2_evidence_fusion.md) explains how to rank competing hypotheses within one case and prioritize checks. Use `python -B -m src.evidence_fusion.study` with the matching Phase 8 and 9.1 archives and waveform environment. The private GET endpoints under `/api/v1/electrical/fusion` preserve ties, gaps and source identity. Evidence strength is separate from severity and operational scoring.
+
 ## ML Research Lab
 
 Phase 7.8 is accepted and the optimization cycle is closed. **Both confirmation tracks failed the frozen research criteria.** The Phase 7.3B clean and robust blends remain offline comparators alongside the MiniROCKET reference. The operational rankings, alerts and review workflow remain separate.
