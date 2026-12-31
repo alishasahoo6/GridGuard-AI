@@ -13,6 +13,7 @@ from src.api.routers.evidence_fusion import router as evidence_fusion_router
 from src.api.routers.fault_reasoning import router as fault_reasoning_router
 from src.api.routers.feeder_diagnostics import router as feeder_diagnostics_router
 from src.api.routers.governance import router as governance_router
+from src.api.routers.live_diagnostics import router as live_diagnostics_router
 from src.api.routers.models import router as models_router
 from src.api.routers.power_quality import router as power_quality_router
 from src.api.routers.research import router as research_router
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
     application.include_router(accounting_router)
     application.include_router(streaming_router)
     application.include_router(telemetry_router)
+    application.include_router(live_diagnostics_router)
     application.include_router(models_router)
     application.include_router(governance_router)
 

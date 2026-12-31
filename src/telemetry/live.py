@@ -5,6 +5,7 @@ from math import sin
 from time import monotonic, sleep
 from uuid import uuid4
 
+from src.live_diagnostics.processor import Worker
 from src.simulator.stream_generator import VirtualStreamGenerator
 
 from .broker import Broker, READER
@@ -12,6 +13,9 @@ from .journal import DATABASE, Journal, utc_ms
 from .mqtt import Connection
 from .receiver import Schedule
 from .schema import STREAM, UNITS, Identity, Packet, Sample
+
+
+READING_CREDIT = 4
 
 
 def plans(devices, first_end_ms, interval_ms, heartbeat_ms=2000, lateness_ms=5000):
@@ -68,9 +72,13 @@ class Fleet:
                 if self.journal.stage(Packet(plan.identity, "heartbeat", hb, now, 0, 0)):
                     beat = hb
             self.last[device] = last, beat
-        pending = {}
+        pending, admitted = {}, {}
         for packet in self.journal.outstanding():
             device = packet.identity.device_id
+            if packet.kind == "reading":
+                admitted[device] = admitted.get(device, 0) + 1
+                if admitted[device] > READING_CREDIT:
+                    continue
             key = (device, packet.kind, packet.sequence)
             due = self.retry_at.get(key, 0)
             if now >= due and self.clients[device].publish(packet):
@@ -83,7 +91,8 @@ def run(devices=4, interval_ms=1000, port=18883, duration=0):
     if not 1 <= devices <= 32 or not 1024 <= port <= 65535 or duration < 0:
         raise ValueError("Invalid fleet size, local port or duration")
     profiles = VirtualStreamGenerator(num_consumers=devices).consumer_profiles
-    with Broker(profiles, port) as broker, closing(Journal(DATABASE)) as db, ExitStack() as stack:
+    with (Broker(profiles, port) as broker, closing(Journal(DATABASE)) as db,
+          ExitStack() as diagnostics, ExitStack() as stack):
         rx = Connection(broker, READER, db).start()
         stack.callback(rx.close)
         rx.wait()
@@ -94,6 +103,7 @@ def run(devices=4, interval_ms=1000, port=18883, duration=0):
         for link in clients.values():
             link.wait()
         schedules = db.provision(plans(profiles, utc_ms(), interval_ms))
+        worker = diagnostics.enter_context(Worker(DATABASE))
         fleet = Fleet(profiles, schedules, db, clients)
         print(f"Running {devices} virtual meters on 127.0.0.1:{broker.port} with QoS 1", flush=True)
         start = monotonic()
@@ -101,6 +111,7 @@ def run(devices=4, interval_ms=1000, port=18883, duration=0):
             if broker.process.poll() is not None:
                 broker.start()
             rx.check()
+            worker.check()
             for link in clients.values():
                 link.check()
             fleet.step()

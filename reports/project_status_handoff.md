@@ -8,7 +8,7 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-**Latest work, 2026-12-31.** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md) is accepted. [Phase 10.2 MQTT and virtual smart meters](phase_10_2_local_mqtt.md) is verified and ready for review. **Await approval before Phase 10.3.** Field events, simulations, future device inputs and offline SGCC research remain separate.
+**Latest work, 2026-12-31.** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md) and [Phase 10.2](phase_10_2_local_mqtt.md) are accepted. [Phase 10.3 live electrical diagnostics](phase_10_3_live_diagnostics.md) is verified and ready for review. **Await approval before Phase 10.4.** Field events, simulations, future device inputs and offline SGCC research remain separate.
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 
@@ -486,4 +486,16 @@ The [startup and engineering guide](phase_10_2_local_mqtt.md) covers [virtual me
 
 Resume the same fleet size and interval from `database/virtual-telemetry.sqlite3`. Keep databases, WAL files, credentials, broker binaries and `artifacts/mqtt-local/` outside Git. The API under `/api/v1/telemetry/simulated/devices` requires the existing private research key and direct loopback. Only the simulated stream source is accepted. The local outbox shares SQLite with the receiver. Broker queues are volatile. Prolonged outages can exhaust bounded retries or cause explicit gaps. No external device or remote network access is enabled.
 
-All 16 focused tests and 307 regressions passed. Real broker and receiver restart checks preserved ordering and suppressed duplicates. A second Python process recovered the first process's sessions and history. Eight devices committed all 192 paced and 384 burst readings. Throughput reached 33.13 and 172.02 readings/s respectively. Publish-to-commit p95 rose from 31.48 ms to 1,271.17 ms. Frozen research, diagnostics and prior validation files matched. No new Python dependencies, scoring changes, model training, hardware purchases or frontend edits. **Await approval before Phase 10.3.**
+All 16 focused tests and 307 regressions passed. Real broker and receiver restart checks preserved ordering and suppressed duplicates. A second Python process recovered the first process's sessions and history. Eight devices committed all 192 paced and 384 burst readings. Throughput reached 33.13 and 172.02 readings/s respectively. Publish-to-commit p95 rose from 31.48 ms to 1,271.17 ms. Frozen research, diagnostics and prior validation files matched. No new Python dependencies, scoring changes, model training, hardware purchases or frontend edits. **Phase 10.2 accepted at `003e37e`.**
+
+## Phase 10.3 Live electrical diagnostic pipeline — 31 December 2026
+
+Use the [engineering guide](phase_10_3_live_diagnostics.md) for setup, authenticated API queries, validation tables and reproduction commands. Run `.\venv\python.exe -B -m src.telemetry.live` to start MQTT and the [diagnostic worker](../src/live_diagnostics/processor.py). Start the API separately on loopback. The [read-only routes](../src/api/routers/live_diagnostics.py) expose measurements, screen events, alert histories and investigations for simulated sessions only. Keep `database/virtual-telemetry.sqlite3` and `database/virtual-telemetry-diagnostics.sqlite3` together, including their WAL state. Keep credentials, databases and `artifacts/mqtt-local/phase-10-3/` local.
+
+The worker computes per-reading power and deviations and applies the existing Phase 8 and 9 engines to closed three-minute windows. Incomplete or misaligned evidence cannot establish a supply interruption. A gap can make an alert unverified. Only fresh measurements can establish recovery. Reports, event state and progress commit together. Worker restart and duplicate delivery preserved a single undervoltage episode. The four-device wall-clock run yielded four quiet reports and zero alerts.
+
+Run `.\venv\python.exe -B -m src.live_diagnostics.validation`, then repeat with `src.live_diagnostics.stress` and `src.live_diagnostics.examples`. All 96 simulated MQTT outcomes and rankings matched offline inference. In each group, coverage was 44/48 with four abstentions. Conditional top-1 and top-3 were 93.75% and 100% on 32 covered positives. False alarms were 0/12 clean and 1/12 noisy. No field accuracy estimate is available.
+
+Paced publish-to-report p95 was 82.60 ms. Limiting outstanding readings to four per meter reduced peak pre-commit backlog from 337 to 32 and burst p95 from 3.06 s to 0.48 s. Including publisher wait, p95 rose from 4.21 s to 4.32 s. A ten-second stop left 13 explicit gaps and 19 observations. Final queues drained. Expired readings remain missing. Long outages and sustained loads beyond processing capacity remain limitations.
+
+All 19 focused tests and 323 regressions passed. The frozen ML, electrical and validation checks matched. No retraining, new dependencies, hardware, frontend edits or operational scoring changes. **Await approval before Phase 10.4.**

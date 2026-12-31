@@ -61,9 +61,10 @@ def _check(db):
         raise ValueError("Unexpected telemetry database format")
 
 
-def _count(db, status):
-    db.execute("""INSERT INTO counts VALUES (?,1)
-                  ON CONFLICT(status) DO UPDATE SET total=total+1""", (status,))
+def _count(db, status, number=1):
+    if number:
+        db.execute("""INSERT INTO counts VALUES (?,?)
+                      ON CONFLICT(status) DO UPDATE SET total=total+excluded.total""", (status, number))
 
 
 class Journal:
@@ -133,6 +134,16 @@ class Journal:
                 raise ValueError("Unprovisioned publisher")
             if packet.sequence <= row[1]:
                 return False
+            if packet.kind == "heartbeat":
+                # An offline heartbeat that has aged past its acceptance deadline
+                # cannot establish fresh contact on reconnect.
+                for sequence, raw in db.execute(
+                        "SELECT sequence,packet FROM outbox WHERE device=? AND kind='heartbeat'",
+                        (key,)).fetchall():
+                    if packet.timestamp_ms - decode(raw).timestamp_ms > plan["heartbeat_ms"]:
+                        db.execute("DELETE FROM outbox WHERE device=? AND kind='heartbeat' AND sequence=?",
+                                   (key, sequence))
+                        _count(db, "expired_heartbeat")
             if db.execute("SELECT COUNT(*) FROM outbox WHERE device=?", (key,)).fetchone()[0] >= QUEUE_LIMIT:
                 _count(db, "outbox_full")
                 return False
@@ -150,6 +161,11 @@ class Journal:
         for event in events:
             if isinstance(event, Gap):
                 values = ("gap", event.first, event.last, None, event.first_end_ms, '["missing"]', None)
+                # A sealed gap can never be replaced by a retry. Retire only its exact range
+                # in the same transaction, leaving every still-recoverable packet queued.
+                expired = db.execute("""DELETE FROM outbox WHERE device=? AND kind='reading'
+                                        AND sequence BETWEEN ? AND ?""", (key, event.first, event.last))
+                _count(db, "expired_at_gap", expired.rowcount)
             else:
                 p = event.packet
                 values = (p.kind, p.sequence, p.sequence, event.received_ms, event.effective_ms,
