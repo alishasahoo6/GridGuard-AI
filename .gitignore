@@ -50,6 +50,7 @@ venv.bak/
 # Local research outputs contain consumer identifiers and proxy labels
 /artifacts/ml-research/
 /artifacts/electrical-diagnostics/
+/artifacts/mqtt-local/
 /artifacts/ui-review/phase7.10/
 /scratch/
 
@@ -112,6 +113,7 @@ reports/*
 !reports/phase_9_2_evidence_fusion.md
 !reports/phase_9_3_diagnostic_validation.md
 !reports/phase_10_1_telemetry_reliability.md
+!reports/phase_10_2_local_mqtt.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png

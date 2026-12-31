@@ -17,6 +17,7 @@ from src.api.routers.models import router as models_router
 from src.api.routers.power_quality import router as power_quality_router
 from src.api.routers.research import router as research_router
 from src.api.routers.streaming import router as streaming_router
+from src.api.routers.telemetry import router as telemetry_router
 from src.api.routers.research_evidence import router as research_evidence_router
 from src.api.routers.reviews import router as reviews_router
 from src.api.schemas import HealthResponse
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     application.include_router(consumers_router)
     application.include_router(accounting_router)
     application.include_router(streaming_router)
+    application.include_router(telemetry_router)
     application.include_router(models_router)
     application.include_router(governance_router)
 

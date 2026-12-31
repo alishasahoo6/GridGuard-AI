@@ -10,6 +10,7 @@ from src.electrical.energy import Source
 VERSION = "gridguard.telemetry.v1"
 DAILY = Source.VIRTUAL_IOT.value
 INTERVAL = Source.METER_DEMO.value
+STREAM = "simulated_stream_meter"
 DEVICE = "device_meter"
 UNITS = {"energy": "kWh", "voltage": "V", "current": "A", "frequency": "Hz"}
 DAY = 86_400_000
@@ -31,7 +32,7 @@ class Identity:
     origin: str
 
     def __post_init__(self):
-        if self.source not in (DAILY, INTERVAL, DEVICE):
+        if self.source not in (DAILY, INTERVAL, STREAM, DEVICE):
             raise ValueError("Unsupported telemetry source")
         for field in (self.device_id, self.session_id, self.origin):
             if not isinstance(field, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", field):

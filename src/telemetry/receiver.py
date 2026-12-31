@@ -1,8 +1,8 @@
 """Single-writer receiver for one provisioned device session. No background clock."""
 from collections import OrderedDict
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 
-from .schema import DAILY, DAY, INTERVAL, MAX_SEQ, UNITS, Identity, Packet, integer
+from .schema import DAILY, DAY, INTERVAL, MAX_SEQ, UNITS, Identity, Packet, decode, integer
 
 
 @dataclass(frozen=True)
@@ -124,6 +124,78 @@ class Receiver:
         self._heartbeat: Observation | None = None
         self._contact = self._usable = None
         self._missing = 0
+
+    @property
+    def last_heartbeat(self) -> Observation | None:
+        return self._heartbeat
+
+    def checkpoint(self) -> dict:
+        """Bounded JSON state for a trusted local store. No executable serialization."""
+        def observation(item):
+            return dict(packet=item.packet.encode().decode(), received=item.received_ms,
+                        effective=item.effective_ms, flags=item.flags,
+                        sync=asdict(item.sync) if item.sync else None)
+
+        return dict(version=1, schedule=asdict(self.schedule), now=self._now,
+                    next_sequence=self._next, missing=self._missing, contact=self._contact,
+                    usable=self._usable, heartbeat=observation(self._heartbeat) if self._heartbeat else None,
+                    pending=[observation(x) for x in self._pending.values()],
+                    recent=[p.encode().decode() for p in self._recent.values()])
+
+    @classmethod
+    def restore(cls, state: dict):
+        """Restore the same session without replaying history or advancing time."""
+        if state["version"] != 1:
+            raise ValueError("Unsupported receiver checkpoint")
+        config = dict(state["schedule"])
+        config["identity"] = Identity(**config["identity"])
+        config["channels"] = tuple(config["channels"])
+        plan = Schedule(**config)
+        rx = cls(plan)
+        rx._now, rx._next, rx._missing = state["now"], state["next_sequence"], state["missing"]
+        integer(rx._now, -1)
+        integer(rx._next, high=plan.last_sequence + 1)
+        integer(rx._missing, high=rx._next)
+        rx._contact, rx._usable = state["contact"], state["usable"]
+        for stamp in (rx._contact, rx._usable):
+            if stamp is not None:
+                integer(stamp)
+
+        def packet(raw, kind):
+            item = decode(raw.encode())
+            if (item.identity != plan.identity or item.kind != kind or
+                    (kind == "reading" and item.interval_ms != plan.interval_ms)):
+                raise ValueError("Checkpoint contains a different session")
+            return item
+
+        def observation(row, kind):
+            ref = row["sync"]
+            if ref:
+                ref = ClockSync(**{**ref, "identity": Identity(**ref["identity"])})
+                if ref.identity != plan.identity:
+                    raise ValueError("Unexpected clock identity")
+            integer(row["received"], high=rx._now)
+            integer(row["effective"])
+            return Observation(packet(row["packet"], kind), row["received"], row["effective"],
+                               ref, tuple(row["flags"]))
+
+        if state["heartbeat"]:
+            rx._heartbeat = observation(state["heartbeat"], "heartbeat")
+        for row in state["pending"]:
+            item = observation(row, "reading")
+            seq = item.packet.sequence
+            if (not rx._next < seq < rx._next + plan.capacity or seq > plan.last_sequence
+                    or seq in rx._pending):
+                raise ValueError("Invalid pending sequence")
+            rx._pending[seq] = item
+        for raw in state["recent"]:
+            item = packet(raw, "reading")
+            if item.sequence >= rx._next or item.sequence in rx._recent:
+                raise ValueError("Invalid finalized sequence")
+            rx._recent[item.sequence] = item
+        if len(rx._recent) > plan.capacity:
+            raise ValueError("Oversized deduplication state")
+        return rx
 
     def _time(self, now):
         integer(now)

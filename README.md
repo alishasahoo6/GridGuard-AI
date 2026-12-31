@@ -24,6 +24,8 @@ The [Phase 9.3 validation report](reports/phase_9_3_diagnostic_validation.md) co
 
 The [Phase 10.1 architecture and reliability report](reports/phase_10_1_telemetry_reliability.md) documents the [v1 receiver](src/telemetry/), MQTT message contract, ordering deadlines, clock checks and diagnostic abstention. Run `python -B -m src.telemetry.study` to replay virtual devices locally without a broker or hardware. The existing streaming API and operational scorer are unchanged.
 
+The [Phase 10.2 MQTT guide](reports/phase_10_2_local_mqtt.md) covers broker setup, durable delivery, restart recovery, API access and measured throughput. With Eclipse Mosquitto and its password tool available, start four virtual meters and a private loopback broker using `.\venv\python.exe -B -m src.telemetry.live`. Run `.\venv\python.exe -B -m src.telemetry.validation` for an isolated real MQTT exercise. Only simulated readings enter the new SQLite journal.
+
 ## ML Research Lab
 
 Phase 7.8 is accepted and the optimization cycle is closed. **Both confirmation tracks failed the frozen research criteria.** The Phase 7.3B clean and robust blends remain offline comparators alongside the MiniROCKET reference. The operational rankings, alerts and review workflow remain separate.
