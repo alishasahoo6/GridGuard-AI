@@ -124,6 +124,8 @@ reports/*
 !reports/phase_10_2_local_mqtt.md
 !reports/phase_10_3_live_diagnostics.md
 !reports/phase_10_4_esp32_dc.md
+!reports/phase_10_5_iot_validation.md
+!reports/phase_11_telemetry_contract.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png

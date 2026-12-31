@@ -1,5 +1,6 @@
 """Single-writer receiver for one provisioned device session. No background clock."""
 from collections import OrderedDict
+from copy import copy
 from dataclasses import asdict, dataclass, replace
 
 from .schema import DAILY, DAY, INTERVAL, MAX_SEQ, UNITS, Identity, Packet, decode, integer
@@ -128,6 +129,13 @@ class Receiver:
     @property
     def last_heartbeat(self) -> Observation | None:
         return self._heartbeat
+
+    def fork(self):
+        """Independent mutable state. Schedules, observations and their packets are frozen."""
+        other = copy(self)
+        other._pending = self._pending.copy()
+        other._recent = self._recent.copy()
+        return other
 
     def checkpoint(self) -> dict:
         """Bounded JSON state for a trusted local store. No executable serialization."""

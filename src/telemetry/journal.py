@@ -71,6 +71,7 @@ class Journal:
     """Serialize timer, producer and subscriber transactions. No in-memory commit ahead of SQLite."""
 
     def __init__(self, path=DATABASE):
+        self._recent_states = {}
         self.lock = Lock()
         self.db = sqlite3.connect(path, timeout=5, check_same_thread=False)
         try:
@@ -85,7 +86,21 @@ class Journal:
             raise
 
     def close(self):
+        self._recent_states.clear()
         self.db.close()
+
+    def _receiver(self, key, state):
+        # SQLite remains authoritative, including after a rollback or another writer.
+        # Never hand out the mutable instance held by the cache.
+        saved = self._recent_states.get(key)
+        if saved is not None and saved[0] == state:
+            return saved[1].fork()
+        return _restore(key, state)
+
+    def _remember(self, key, state, rx):
+        if key not in self._recent_states and len(self._recent_states) >= 64:
+            self._recent_states.pop(next(iter(self._recent_states)))
+        self._recent_states[key] = (state, rx)
 
     @contextmanager
     def transaction(self):
@@ -121,34 +136,38 @@ class Journal:
 
     def stage(self, packet):
         """Save publisher progress and immutable retry bytes together before transmission."""
+        with self.transaction() as db:
+            return self._stage(db, packet)
+
+    @staticmethod
+    def _stage(db, packet):
         key = packet.identity.device_id
         column = "last_reading" if packet.kind == "reading" else "last_heartbeat"
-        with self.transaction() as db:
-            row = db.execute(f"SELECT checkpoint,{column} FROM devices WHERE device=?", (key,)).fetchone()
-            # Staging only needs the provisioned schedule, not the pending/recent packet cache.
-            plan = json.loads(row[0])["schedule"] if row else None
-            if (not plan or not packet.identity.virtual_ac or plan["identity"] != asdict(packet.identity)
-                    or (packet.kind == "reading" and (packet.interval_ms != plan["interval_ms"]
-                        or packet.sequence > plan["last_sequence"]
-                        or any(m.name not in plan["channels"] for m in packet.samples)))):
-                raise ValueError("Unprovisioned publisher")
-            if packet.sequence <= row[1]:
-                return False
-            if packet.kind == "heartbeat":
-                # An offline heartbeat that has aged past its acceptance deadline
-                # cannot establish fresh contact on reconnect.
-                for sequence, raw in db.execute(
-                        "SELECT sequence,packet FROM outbox WHERE device=? AND kind='heartbeat'",
-                        (key,)).fetchall():
-                    if packet.timestamp_ms - decode(raw).timestamp_ms > plan["heartbeat_ms"]:
-                        db.execute("DELETE FROM outbox WHERE device=? AND kind='heartbeat' AND sequence=?",
-                                   (key, sequence))
-                        _count(db, "expired_heartbeat")
-            if db.execute("SELECT COUNT(*) FROM outbox WHERE device=?", (key,)).fetchone()[0] >= QUEUE_LIMIT:
-                _count(db, "outbox_full")
-                return False
-            db.execute("INSERT INTO outbox VALUES (?,?,?,?)", (key, packet.kind, packet.sequence, packet.encode()))
-            db.execute(f"UPDATE devices SET {column}=? WHERE device=?", (packet.sequence, key))
+        row = db.execute(f"SELECT checkpoint,{column} FROM devices WHERE device=?", (key,)).fetchone()
+        # Staging only needs the provisioned schedule, not the pending/recent packet cache.
+        plan = json.loads(row[0])["schedule"] if row else None
+        if (not plan or not packet.identity.virtual_ac or plan["identity"] != asdict(packet.identity)
+                or (packet.kind == "reading" and (packet.interval_ms != plan["interval_ms"]
+                    or packet.sequence > plan["last_sequence"]
+                    or any(m.name not in plan["channels"] for m in packet.samples)))):
+            raise ValueError("Unprovisioned publisher")
+        if packet.sequence <= row[1]:
+            return False
+        if packet.kind == "heartbeat":
+            # An offline heartbeat that has aged past its acceptance deadline
+            # cannot establish fresh contact on reconnect.
+            for sequence, raw in db.execute(
+                    "SELECT sequence,packet FROM outbox WHERE device=? AND kind='heartbeat'",
+                    (key,)).fetchall():
+                if packet.timestamp_ms - decode(raw).timestamp_ms > plan["heartbeat_ms"]:
+                    db.execute("DELETE FROM outbox WHERE device=? AND kind='heartbeat' AND sequence=?",
+                               (key, sequence))
+                    _count(db, "expired_heartbeat")
+        if db.execute("SELECT COUNT(*) FROM outbox WHERE device=?", (key,)).fetchone()[0] >= QUEUE_LIMIT:
+            _count(db, "outbox_full")
+            return False
+        db.execute("INSERT INTO outbox VALUES (?,?,?,?)", (key, packet.kind, packet.sequence, packet.encode()))
+        db.execute(f"UPDATE devices SET {column}=? WHERE device=?", (packet.sequence, key))
         return True
 
     def outstanding(self):
@@ -156,8 +175,7 @@ class Journal:
             return [decode(row[0]) for row in self.db.execute(
                 "SELECT packet FROM outbox ORDER BY device,kind,sequence")]
 
-    @staticmethod
-    def _save(db, key, rx, events, now):
+    def _save(self, db, key, rx, events, now):
         for event in events:
             if isinstance(event, Gap):
                 values = ("gap", event.first, event.last, None, event.first_end_ms, '["missing"]', None)
@@ -173,13 +191,15 @@ class Journal:
             db.execute("""INSERT INTO events(device,finalized_ms,kind,first_seq,last_seq,
                           received_ms,effective_ms,flags,packet) VALUES (?,?,?,?,?,?,?,?,?)""",
                        (key, now, *values))
-        db.execute("UPDATE devices SET checkpoint=? WHERE device=?", (_state(rx), key))
+        state = _state(rx)
+        db.execute("UPDATE devices SET checkpoint=? WHERE device=?", (state, key))
+        self._remember(key, state, rx)
 
     def advance(self, now=None):
         with self.transaction() as db:
             stamp = utc_ms() if now is None else now
             for key, state in db.execute("SELECT device,checkpoint FROM devices").fetchall():
-                rx = _restore(key, state)
+                rx = self._receiver(key, state)
                 events = rx.advance(stamp)
                 if events:
                     self._save(db, key, rx, events, stamp)
@@ -201,7 +221,7 @@ class Journal:
             if not row or not p.identity.virtual_ac:
                 _count(db, "unprovisioned")
                 return "unprovisioned"
-            rx = _restore(key, row[0])
+            rx = self._receiver(key, row[0])
             # Clock rollback is a receiver failure. Do not acknowledge it as bad input.
             rx.health(stamp)
             try:

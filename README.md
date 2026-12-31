@@ -30,6 +30,8 @@ The [Phase 10.3 live diagnostics guide](reports/phase_10_3_live_diagnostics.md) 
 
 The [Phase 10.4 ESP32 guide](reports/phase_10_4_esp32_dc.md) covers the [PlatformIO firmware](firmware/esp32/), INA219 wiring for an isolated DC bench, TLS MQTT and the separate DC receiver. Run `.\venv\python.exe -B -m src.telemetry.dc_validation` for the host C++ and authenticated loopback broker exercise. Both firmware profiles compiled. Physical validation is pending.
 
+The [Phase 10.5 validation report](reports/phase_10_5_iot_validation.md) includes startup commands, 8/32/64-meter benchmarks, outage and restart checks, and paired diagnostic simulations. The [Phase 11 integration contract](reports/phase_11_telemetry_contract.md) describes the existing private read APIs. Physical verification and Phase 11 approval remain pending.
+
 ## ML Research Lab
 
 Phase 7.8 is accepted and the optimization cycle is closed. **Both confirmation tracks failed the frozen research criteria.** The Phase 7.3B clean and robust blends remain offline comparators alongside the MiniROCKET reference. The operational rankings, alerts and review workflow remain separate.
