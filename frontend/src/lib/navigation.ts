@@ -2,8 +2,14 @@ export interface NavItem {
   id: string;
   label: string;
   href: string;
-  domain: "GRID OPERATIONS & DISPATCH" | "ANALYTICS & BENCHMARKING" | "GOVERNANCE & INFRASTRUCTURE";
+  domain:
+    | "COMMAND & TELEMETRY"
+    | "GRID OPERATIONS & DISPATCH"
+    | "ANALYTICS & BENCHMARKING"
+    | "GOVERNANCE & INFRASTRUCTURE";
   iconName:
+    | "LayoutDashboard"
+    | "Radio"
     | "Search"
     | "Zap"
     | "Activity"
@@ -17,6 +23,20 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   {
+    id: "command-center",
+    label: "Grid Command Center",
+    href: "/command-center",
+    domain: "COMMAND & TELEMETRY",
+    iconName: "LayoutDashboard",
+  },
+  {
+    id: "telemetry",
+    label: "Live Smart Meters & Diagnostics",
+    href: "/telemetry",
+    domain: "COMMAND & TELEMETRY",
+    iconName: "Radio",
+  },
+  {
     id: "dossier",
     label: "Consumer Investigation Dossier",
     href: "/",
@@ -25,7 +45,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     id: "accounting",
-    label: "Grid Energy Accounting",
+    label: "Transformer & Feeder Analysis",
     href: "/accounting",
     domain: "GRID OPERATIONS & DISPATCH",
     iconName: "Zap",
@@ -67,14 +87,14 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     id: "data-health",
-    label: "System Architecture & Data Health",
+    label: "Data & System Health",
     href: "/data-health",
     domain: "GOVERNANCE & INFRASTRUCTURE",
     iconName: "Database",
   },
   {
     id: "exports",
-    label: "Operational Export Archive",
+    label: "Reports & Exports",
     href: "/exports",
     domain: "GOVERNANCE & INFRASTRUCTURE",
     iconName: "FileText",
@@ -82,6 +102,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export const NAV_DOMAINS = [
+  "COMMAND & TELEMETRY",
   "GRID OPERATIONS & DISPATCH",
   "ANALYTICS & BENCHMARKING",
   "GOVERNANCE & INFRASTRUCTURE",

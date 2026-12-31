@@ -8,7 +8,11 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-**Latest work, 2027-01-01.** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md), [Phase 10.2](phase_10_2_local_mqtt.md), [Phase 10.3](phase_10_3_live_diagnostics.md) and [Phase 10.4 software and firmware](phase_10_4_esp32_dc.md) are accepted. [Phase 10.5 validation](phase_10_5_iot_validation.md) and the [frontend integration contract](phase_11_telemetry_contract.md) are ready for review. Physical validation remains pending. **Await approval before Phase 11.** Field evidence, mock DC, physical DC, AC simulations and offline SGCC research remain separate.
+# GridGuard AI — Project Status Handoff
+
+**Latest work, 2027-01-01 (Phase 11 — Unified Frontend Integration).** Phase 10.5 is accepted and Phase 10 software development is closed. Phase 11 integrated the unified **Grid Command Center** (`/command-center`), **Live Smart Meters & Diagnostics** (`/telemetry`), **Dark/Light Theme** (`ThemeProvider`), and **In-Memory Operator Authentication** (`OperatorAuthContext` + `OperatorKeyBar`) into the Next.js frontend while preserving all 9 existing routes, frozen ML assets, and `app.py`. Verification: `tsc --noEmit` and `npm run build` passed across all 11 routes; Python regression suite ran 514 tests with 509 passing and 5 Phase 10 MQTT test modules failing to import due to missing `paho` (`paho-mqtt`) in the local Anaconda environment; browser verification passed with 0 console errors across desktop (dark/light) and 390px mobile viewports. **Await approval before Phase 12.**
+
+**Previous snapshot:** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md), [Phase 10.2](phase_10_2_local_mqtt.md), [Phase 10.3](phase_10_3_live_diagnostics.md) and [Phase 10.4 software and firmware](phase_10_4_esp32_dc.md) are accepted. [Phase 10.5 validation](phase_10_5_iot_validation.md) and the [frontend integration contract](phase_11_telemetry_contract.md) are ready for review. Physical validation remains pending. **Await approval before Phase 11.** Field evidence, mock DC, physical DC, AC simulations and offline SGCC research remain separate.
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 

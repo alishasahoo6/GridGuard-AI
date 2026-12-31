@@ -12,25 +12,34 @@ import {
   Database,
   FileText,
   FlaskConical,
+  KeyRound,
+  LayoutDashboard,
   Menu,
+  Moon,
+  Radio,
   Search,
   ShieldAlert,
+  Sun,
   Zap,
 } from "lucide-react";
 import { NAV_DOMAINS, NAV_ITEMS, NavItem } from "@/lib/navigation";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { gridGuardApi } from "@/lib/api";
+import { useTheme } from "@/components/layout/ThemeProvider";
+import { useOperatorAuth } from "@/components/layout/OperatorAuthContext";
 
 const ICONS: Record<NavItem["iconName"], React.ComponentType<{ className?: string }>> = {
+  LayoutDashboard,
+  Radio,
   Search,
   Zap,
+  Cpu,
   Activity,
   ShieldAlert,
   BarChart3,
-  Cpu,
+  FlaskConical,
   Database,
   FileText,
-  FlaskConical,
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -38,6 +47,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "connected" | "offline">("checking");
+  const { theme, toggleTheme } = useTheme();
+  const { token } = useOperatorAuth();
 
   useEffect(() => {
     let mounted = true;
@@ -58,8 +69,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     NAV_ITEMS.find((item) => item.href === pathname) ?? NAV_ITEMS[0];
 
   return (
-    <div className="flex min-h-screen bg-[#0B0F17] text-[#F8FAFC]">
-      {/* Mobile overlay */}
+    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {mobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/60 lg:hidden"
@@ -69,22 +79,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Collapsible Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#1E293B] bg-[#111827] transition-all duration-200 lg:static ${
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-200 lg:static ${
           collapsed ? "w-[68px]" : "w-[264px]"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        {/* Brand Header */}
-        <div className="flex h-14 items-center justify-between border-b border-[#1E293B] px-3">
-          <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-cyan-500/15 text-[#06B6D4] border border-cyan-500/30">
+        <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-3">
+          <Link href="/command-center" className="flex items-center gap-2.5 overflow-hidden">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/15 text-[#06B6D4]">
               <Zap className="h-4 w-4" />
             </div>
             {!collapsed && (
               <div className="truncate">
-                <div className="text-sm font-bold tracking-tight text-[#F8FAFC]">
+                <div className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
                   GridGuard AI
                 </div>
-                <div className="text-[10px] font-medium uppercase tracking-wider text-[#64748B]">
+                <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Grid Operations
                 </div>
               </div>
@@ -94,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="hidden rounded-md p-1.5 text-[#94A3B8] transition-colors hover:bg-[#1E293B] hover:text-[#F8FAFC] lg:inline-flex"
+            className="hidden rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] lg:inline-flex"
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -104,14 +113,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        {/* Navigation Domains */}
         <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
           {NAV_DOMAINS.map((domain) => {
             const items = NAV_ITEMS.filter((i) => i.domain === domain);
             return (
               <div key={domain}>
                 {!collapsed && (
-                  <div className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  <div className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     {domain}
                   </div>
                 )}
@@ -123,14 +131,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Link
                         key={item.id}
                         href={item.href}
-                        aria-current={isActive ? "page" : undefined}
-                        aria-label={item.label}
                         onClick={() => setMobileOpen(false)}
                         title={collapsed ? item.label : undefined}
-                        className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${
+                        className={`flex items-center gap-2.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors ${
                           isActive
-                            ? "bg-cyan-500/15 text-[#06B6D4] border border-cyan-500/30"
-                            : "text-[#94A3B8] hover:bg-[#1E293B] hover:text-[#F8FAFC] border border-transparent"
+                            ? "border-cyan-500/30 bg-cyan-500/15 text-[#06B6D4]"
+                            : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
@@ -144,12 +150,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Footer */}
         {!collapsed && (
-          <div className="border-t border-[#1E293B] p-3 text-[11px] text-[#64748B]">
+          <div className="border-t border-[var(--border-subtle)] p-3 text-[11px] text-[var(--text-muted)]">
             <div className="flex items-center justify-between">
               <span>API Target</span>
-              <span className="font-mono-telemetry text-[#94A3B8]">:8000</span>
+              <span className="font-mono-telemetry text-[var(--text-secondary)]">:8000</span>
             </div>
           </div>
         )}
@@ -157,27 +162,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Command Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#1E293B] bg-[#0B0F17]/90 px-4 backdrop-blur-xs lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 px-4 backdrop-blur-xs lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="rounded-md p-1.5 text-[#94A3B8] hover:bg-[#1E293B] hover:text-[#F8FAFC] lg:hidden"
+              className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {activeItem.domain}
               </div>
-              <h1 className="text-sm font-semibold text-[#F8FAFC] sm:text-base">
+              <h1 className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
                 {activeItem.label}
               </h1>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {token && (
+              <span
+                title="Operator key loaded in memory"
+                className="hidden items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-[#10B981] sm:inline-flex"
+              >
+                <KeyRound className="h-3 w-3" /> Key Active
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] transition-colors hover:border-[var(--border-light)] hover:text-[var(--text-primary)]"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <StatusBadge
               label={
                 apiStatus === "connected"
