@@ -111,6 +111,7 @@ reports/*
 !reports/phase_9_1_electrical_fault_reasoning.md
 !reports/phase_9_2_evidence_fusion.md
 !reports/phase_9_3_diagnostic_validation.md
+!reports/phase_10_1_telemetry_reliability.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png

@@ -8,7 +8,7 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-**Latest work, 2026-12-30.** Phase 8 is closed. Phases 9.1 and [9.2](phase_9_2_evidence_fusion.md) are accepted. [Phase 9.3 end-to-end validation](phase_9_3_diagnostic_validation.md) is verified and ready for review. **Await approval before Phase 10.** Field events, household and network simulations, synthetic power-quality fixtures and offline SGCC research remain separate.
+**Latest work, 2026-12-31.** [Phase 9.3](phase_9_3_diagnostic_validation.md) is accepted and Phase 9 is closed. [Phase 10.1 IoT architecture and telemetry reliability](phase_10_1_telemetry_reliability.md) is verified and ready for review. **Await approval before Phase 10.2.** Field events, simulations, future device inputs and offline SGCC research remain separate.
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 
@@ -470,4 +470,12 @@ The [engineering report](phase_9_3_diagnostic_validation.md) documents the [lock
 
 All 1,344 held-out simulations reproduced. Clean top-1 and top-3 were 80.70% and 92.98% across 228 positives with fractional credit for ties. Eight biased-register cases stayed within the measurement and model allowance. There were zero false alarms in 84 clean controls and 16 in the corresponding noisy controls, all near thresholds. All 564 required abstentions occurred across the four conditions. Missing readings and clock mismatch reduced original-primary top-3 to 15.79% and 10.53%. Median inference through report rendering was 6.32 ms and p95 was 12.19 ms.
 
-All 3,469,875 observed CEEW slots reconciled through 121,977 events and 118,668 case reports. All 724 gaps remained unresolved. No field accuracy estimate is available. All 16 focused tests and 269 regressions passed. Existing archives and research pins matched. No new dependencies, ML retraining, operational scoring changes or frontend edits. Keep SGCC offline. Reserve new configurations for future changes. **Await approval before Phase 10.**
+All 3,469,875 observed CEEW slots reconciled through 121,977 events and 118,668 case reports. All 724 gaps remained unresolved. No field accuracy estimate is available. All 16 focused tests and 269 regressions passed. Existing archives and research pins matched. No new dependencies, ML retraining, operational scoring changes or frontend edits. Keep SGCC offline. Reserve new configurations for future changes. **Phase 9.3 accepted at `409d7b8`. Phase 9 closed.**
+
+## Phase 10.1 IoT architecture and telemetry reliability — 31 December 2026
+
+The [architecture and results](phase_10_1_telemetry_reliability.md) cover the [v1 telemetry layer](../src/telemetry/), including daily stream adaptation, MQTT-style delivery, bounded ordering, gap finalization, clock evidence, channel quality and heartbeat tracking. One writer owns each in-memory device session. Run `advance` during silence. A new trusted session is required after a reset. No live broker, ESP32, persistent ingestion service or operational scoring integration was enabled.
+
+Run `python -B -m src.telemetry.study` and `.\venv\python.exe -B -m unittest tests.test_telemetry`. Add `--baseline` to the study only with the matching local Phase 9.3 held-out simulation ledger. Keep [replay tables and manifests](../artifacts/electrical-diagnostics/phase-10-1/) local. All six files reproduced. All 22 focused tests and 285 regressions passed. Research pins, earlier electrical files, the validation lock and all 100 Phase 9.3 files matched.
+
+The daily replay emitted 150 unique readings and suppressed 150 retries. Among 960 simulated household watches, timely retries and verified clock offsets each reproduced the corresponding clean rankings. In the mixed condition coverage was 66/96, abstention 30/96 and conditional top-1/top-3 93.75%/100% on 48 covered positives. Across all 64 positives those scores fell to 70.31%/75%. Unrecovered loss and uncorrected clock mismatch each left zero decisions. Unknown readings stayed unknown. No field accuracy claim, new dependencies, model training, electrical changes, operational scoring changes or frontend edits. **Await approval before Phase 10.2.**
