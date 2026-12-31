@@ -8,7 +8,7 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-**Latest work, 2026-12-31.** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md) and [Phase 10.2](phase_10_2_local_mqtt.md) are accepted. [Phase 10.3 live electrical diagnostics](phase_10_3_live_diagnostics.md) is verified and ready for review. **Await approval before Phase 10.4.** Field events, simulations, future device inputs and offline SGCC research remain separate.
+**Latest work, 2026-12-31.** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md), [Phase 10.2](phase_10_2_local_mqtt.md) and [Phase 10.3](phase_10_3_live_diagnostics.md) are accepted. [Phase 10.4 ESP32 firmware](phase_10_4_esp32_dc.md) is ready for software review. Board validation is pending. **Await approval before Phase 10.5.** Field evidence, mock DC, physical DC, AC simulations and offline SGCC research remain separate.
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 
@@ -498,4 +498,14 @@ Run `.\venv\python.exe -B -m src.live_diagnostics.validation`, then repeat with 
 
 Paced publish-to-report p95 was 82.60 ms. Limiting outstanding readings to four per meter reduced peak pre-commit backlog from 337 to 32 and burst p95 from 3.06 s to 0.48 s. Including publisher wait, p95 rose from 4.21 s to 4.32 s. A ten-second stop left 13 explicit gaps and 19 observations. Final queues drained. Expired readings remain missing. Long outages and sustained loads beyond processing capacity remain limitations.
 
-All 19 focused tests and 323 regressions passed. The frozen ML, electrical and validation checks matched. No retraining, new dependencies, hardware, frontend edits or operational scoring changes. **Await approval before Phase 10.4.**
+All 19 focused tests and 323 regressions passed. The frozen ML, electrical and validation checks matched. No retraining, new dependencies, hardware, frontend edits or operational scoring changes. **Phase 10.3 accepted at `4267756`.**
+
+## Phase 10.4 ESP32 firmware and embedded integration — 31 December 2026
+
+Read the [engineering and setup guide](phase_10_4_esp32_dc.md) for firmware builds, low-voltage wiring, private broker setup, flashing commands, test results and pending physical checks. Both [PlatformIO profiles](../firmware/esp32/platformio.ini) compiled and linked for `esp32dev`. The Arduino application includes INA219 register reads, an explicit mock build, timed DC energy integration, Wi-Fi, TLS MQTT, QoS 1, heartbeat and a boot generation saved in NVS. The checked-in settings leave the radio disabled. Keep `local_config.h`, certificates, credentials and all firmware builds outside Git.
+
+Use the existing private Mosquitto runtime, Paho, OpenSSL and g++ with `.\venv\python.exe -B -m src.telemetry.dc_validation`. The [host driver](../firmware/esp32/host/exercise.cpp) ran the production C++ measurement and queue code through Paho and an authenticated loopback TLS broker. A broker stop, receiver restart, lost receipt, duplicate and simulated boot change produced nine unique readings and zero remaining backlog. The 24-slot overflow test retained 16 readings and marked eight slots missing. The ring is volatile. A power cut can lose unacknowledged readings.
+
+The [receiver](../src/telemetry/dc_mqtt.py) uses a dedicated private broker for future board tests. Mock and physical devices use distinct accounts, origins and [DC databases](../src/telemetry/dc.py). Watts derive from the measured voltage and current pair. Frequency remains null. Harmonics, reactive power and power factor are unavailable. The AC journal and diagnostic adapter reject both DC profiles. The virtual broker stays on loopback.
+
+All 13 focused tests and 342 regressions passed. Frozen research, electrical and validation checks matched. No electrical algorithm, model, scoring or frontend changes. No board was detected, flashed or purchased. Wi-Fi, the ESP32 MQTT stack, NVS survival, sensor readings, calibration and wiring remain physically unverified. Use only an isolated current-limited DC bench. Never connect to household mains. **Await approval before Phase 10.5.**

@@ -49,9 +49,10 @@ def _private_directory(path):
 class Broker:
     """Passwords exist only for the life of this local test environment."""
 
-    def __init__(self, devices, port=0):
+    def __init__(self, devices, port=0, *, receipts=False):
         self.exe, self.passwd = binaries()
         self.devices = tuple(devices)
+        self.receipts = receipts
         self.port = port
         self.process = None
         self._passwords = {}
@@ -61,12 +62,16 @@ class Broker:
         rules = [f"user {READER}"]
         for kind in ("reading", "heartbeat"):
             rules.append(f"topic read {ROOT}/v1/+/{kind}")
+        if self.receipts:
+            rules.append(f"topic write {ROOT}/v1/+/receipt")
         for device in self.devices:
             if not device.isascii() or not device.replace("_", "").isalnum() or device == READER:
                 raise ValueError("Invalid virtual device account")
             rules.append(f"user {device}")
             for kind in ("reading", "heartbeat"):
                 rules.append("topic write " + topic(ROOT, device, kind))
+            if self.receipts:
+                rules.append("topic read " + topic(ROOT, device, "receipt"))
         (self.folder / "acl").write_text("\n".join(rules) + "\n", encoding="ascii")
         self._passwords = {u: secrets.token_urlsafe(32) for u in (READER, *self.devices)}
         # Avoid command-line passwords. Mosquitto converts the private file in place.

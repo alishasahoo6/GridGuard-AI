@@ -8,7 +8,6 @@ from threading import Event, Thread
 
 from src.telemetry.journal import snapshot, utc_ms
 from src.telemetry.receiver import Receiver
-from src.telemetry.schema import STREAM
 
 from .engine import HISTORY, aggregate, boundary, diagnose, digest, encode, measure
 from .lifecycle import update
@@ -63,7 +62,7 @@ def _registry(source):
     plans = {}
     for device, raw in source.execute("SELECT device,checkpoint FROM devices"):
         plan = Receiver.restore(json.loads(raw)).schedule
-        if plan.identity.source != STREAM or plan.identity.device_id != device:
+        if not plan.identity.virtual_ac or plan.identity.device_id != device:
             raise ValueError("Nonvirtual diagnostic registry")
         plans[device] = plan
     if not plans:

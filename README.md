@@ -28,6 +28,8 @@ The [Phase 10.2 MQTT guide](reports/phase_10_2_local_mqtt.md) covers broker setu
 
 The [Phase 10.3 live diagnostics guide](reports/phase_10_3_live_diagnostics.md) describes the electrical calculations, three-minute diagnostic windows, report API and alert lifecycle. The same `src.telemetry.live` command starts the diagnostic worker. Use `.\venv\python.exe -B -m src.live_diagnostics.validation` to compare MQTT decisions with the frozen offline pipeline and `.\venv\python.exe -B -m src.live_diagnostics.stress` to reproduce the queue and outage tests.
 
+The [Phase 10.4 ESP32 guide](reports/phase_10_4_esp32_dc.md) covers the [PlatformIO firmware](firmware/esp32/), INA219 wiring for an isolated DC bench, TLS MQTT and the separate DC receiver. Run `.\venv\python.exe -B -m src.telemetry.dc_validation` for the host C++ and authenticated loopback broker exercise. Both firmware profiles compiled. Physical validation is pending.
+
 ## ML Research Lab
 
 Phase 7.8 is accepted and the optimization cycle is closed. **Both confirmation tracks failed the frozen research criteria.** The Phase 7.3B clean and robust blends remain offline comparators alongside the MiniROCKET reference. The operational rankings, alerts and review workflow remain separate.

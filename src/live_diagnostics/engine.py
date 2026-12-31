@@ -13,7 +13,7 @@ from src.electrical.telemetry import simulated_interval
 from src.evidence_fusion import rank
 from src.fault_reasoning.model import METER_DEMO, Scope, canonical
 from src.telemetry.adapters import EPOCH
-from src.telemetry.schema import STREAM, UNITS, decode
+from src.telemetry.schema import UNITS, decode
 
 
 STEP = int(SLOT.total_seconds() * 1000)
@@ -35,7 +35,7 @@ def measure(plan, event):
     """Recheck packet identity and time at the durable journal boundary."""
     identity = plan.identity
     a, b = event["first_seq"], event["last_seq"]
-    if (identity.source != STREAM or event["device"] != identity.device_id
+    if (not identity.virtual_ac or event["device"] != identity.device_id
             or not 0 <= a <= b <= plan.last_sequence):
         raise ValueError("Unexpected live diagnostic input")
     flags = json.loads(event["flags"])
@@ -162,7 +162,7 @@ def _full(point, slot, history):
 def diagnose(plan, slot, history):
     """Use unchanged Phase 8 screens, Phase 9 ranking and the engineering report renderer."""
     identity = plan.identity
-    if identity.source != STREAM:
+    if not identity.virtual_ac:
         raise ValueError("Live virtual session required")
     run_id = "live_" + digest(asdict(identity))
     point = "sim/" + run_id

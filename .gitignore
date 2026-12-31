@@ -54,6 +54,14 @@ venv.bak/
 /artifacts/ui-review/phase7.10/
 /scratch/
 
+# ESP32 local credentials, certificates, build outputs and caches
+/firmware/esp32/.pio/
+/firmware/esp32/include/local_config.h
+/firmware/esp32/include/secrets.h
+/firmware/esp32/*.bin
+/firmware/esp32/*.elf
+/firmware/esp32/*.map
+
 # Databases & local stores (preserve .gitkeep)
 database/*
 !database/.gitkeep
@@ -115,6 +123,7 @@ reports/*
 !reports/phase_10_1_telemetry_reliability.md
 !reports/phase_10_2_local_mqtt.md
 !reports/phase_10_3_live_diagnostics.md
+!reports/phase_10_4_esp32_dc.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png

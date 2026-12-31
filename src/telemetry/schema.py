@@ -12,6 +12,8 @@ DAILY = Source.VIRTUAL_IOT.value
 INTERVAL = Source.METER_DEMO.value
 STREAM = "simulated_stream_meter"
 DEVICE = "device_meter"
+MOCK_DC = "esp32_mock_dc"
+INA219_DC = "esp32_ina219_dc"
 UNITS = {"energy": "kWh", "voltage": "V", "current": "A", "frequency": "Hz"}
 DAY = 86_400_000
 MAX_SEQ = 2**32 - 1
@@ -30,6 +32,11 @@ class Identity:
     session_id: str
     source: str
     origin: str
+
+    @property
+    def virtual_ac(self):
+        """The v1 mock DC profile shares the simulator source, never the AC pipeline."""
+        return self.source == STREAM and self.origin not in (MOCK_DC, INA219_DC)
 
     def __post_init__(self):
         if self.source not in (DAILY, INTERVAL, STREAM, DEVICE):

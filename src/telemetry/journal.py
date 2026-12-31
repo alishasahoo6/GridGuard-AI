@@ -51,7 +51,7 @@ def _state(receiver):
 def _restore(device, state):
     receiver = Receiver.restore(json.loads(state))
     identity = receiver.schedule.identity
-    if identity.source != STREAM or device != identity.device_id:
+    if not identity.virtual_ac or device != identity.device_id:
         raise ValueError("Virtual telemetry store identity mismatch")
     return receiver
 
@@ -101,7 +101,7 @@ class Journal:
             if saved and set(saved) != set(schedules):
                 raise ValueError("Use the original fleet size or a fresh virtual database")
             for device, plan in schedules.items():
-                if plan.identity.source != STREAM or plan.identity.device_id != device:
+                if not plan.identity.virtual_ac or plan.identity.device_id != device:
                     raise ValueError("Only provisioned virtual meters are permitted")
                 if saved:
                     old = saved[device]
@@ -127,7 +127,7 @@ class Journal:
             row = db.execute(f"SELECT checkpoint,{column} FROM devices WHERE device=?", (key,)).fetchone()
             # Staging only needs the provisioned schedule, not the pending/recent packet cache.
             plan = json.loads(row[0])["schedule"] if row else None
-            if (not plan or packet.identity.source != STREAM or plan["identity"] != asdict(packet.identity)
+            if (not plan or not packet.identity.virtual_ac or plan["identity"] != asdict(packet.identity)
                     or (packet.kind == "reading" and (packet.interval_ms != plan["interval_ms"]
                         or packet.sequence > plan["last_sequence"]
                         or any(m.name not in plan["channels"] for m in packet.samples)))):
@@ -198,7 +198,7 @@ class Journal:
                 return "malformed"
             key = p.identity.device_id
             row = db.execute("SELECT checkpoint FROM devices WHERE device=?", (key,)).fetchone()
-            if not row or p.identity.source != STREAM:
+            if not row or not p.identity.virtual_ac:
                 _count(db, "unprovisioned")
                 return "unprovisioned"
             rx = _restore(key, row[0])
