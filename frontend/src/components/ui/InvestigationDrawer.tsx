@@ -21,13 +21,13 @@ export function InvestigationDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
-      <div className="flex h-full w-full max-w-xl flex-col border-l border-[#1E293B] bg-[#111827] shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#1E293B] px-5 py-4">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
+      <div className="flex h-full w-full max-w-xl flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-[#F8FAFC]">{title}</h2>
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
             {subtitle && (
-              <p className="mt-0.5 font-mono-telemetry text-xs text-[#94A3B8]">
+              <p className="mt-0.5 font-mono-telemetry text-xs text-[var(--text-secondary)]">
                 {subtitle}
               </p>
             )}
@@ -36,7 +36,7 @@ export function InvestigationDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="rounded-md p-1.5 text-[#94A3B8] transition-colors hover:bg-[#1E293B] hover:text-[#F8FAFC]"
+            className="rounded-md p-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" />
           </button>

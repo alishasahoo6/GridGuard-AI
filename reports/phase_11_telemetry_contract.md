@@ -1,6 +1,6 @@
 # Phase 11 integration contract for local telemetry
 
-31 December 2026 · Prepared in [Phase 10.5](phase_10_5_iot_validation.md) for review. Phase 11 has not started.
+31 December 2026 · Prepared in [Phase 10.5](phase_10_5_iot_validation.md). See [Phase 11.1 dashboard verification](phase_11_1_dashboard_verification.md) for the implemented views, startup procedure, test results and limitations.
 
 The existing [telemetry](../src/api/routers/telemetry.py) and [diagnostic](../src/api/routers/live_diagnostics.py) routes expose **simulated AC measurements only**. Use a persistent “Simulated” label with the device, source, origin, session and interval. No DC measurement API is registered. Never merge mock DC, physical DC, CEEW, SGCC predictions or operational scores into this view. The stream contains engineering hypotheses with evidence and limitations. It cannot establish a confirmed fault or theft.
 
@@ -98,4 +98,4 @@ Check = {priority:int, action:str, hypotheses:str[]}
 
 HTTP errors use a `detail` field, usually a string, or validation details for 422. A browser may hide a rejected cross-origin response. Handle 401 by discarding invalid credentials, 403 by showing disabled or nonlocal access, 404 by refreshing device/session membership, 405 as a method error and 422 as invalid pagination, filter or ID. Treat 503, timeouts and other server errors as unavailable. Keep previous readings visibly stale and never substitute zeros.
 
-Before integration, exercise the [focused tests](../tests/test_iot_validation.py) and [recovery runner](../src/iot_validation/recovery.py). Check an empty page, multiple pages, invalid auth, wrong-device detail, observed zero versus gap, off-grid withholding, alert escalation and recovery, recurrence and a restart with queued work. Browser rendering and UI acceptance require separate Phase 11 approval.
+The [focused tests](../tests/test_iot_validation.py) and [recovery runner](../src/iot_validation/recovery.py) cover transport and API behavior. Check an empty page, multiple pages, invalid auth, wrong-device detail, observed zero versus gap, off-grid withholding, alert escalation and recovery, recurrence and a restart with queued work. The [frontend tests](../frontend/tests/telemetry.test.cjs) cover private request routing, pagination, session changes, missing values and unsafe integers. The browser checklist is in the Phase 11.1 report.

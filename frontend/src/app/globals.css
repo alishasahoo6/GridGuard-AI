@@ -2,61 +2,176 @@
 
 :root,
 html.dark {
+  color-scheme: dark;
   --bg-canvas: #0b0f17;
   --bg-surface: #111827;
-  --bg-elevated: #1e293b;
+  --bg-elevated: #1a2333;
+  --bg-input: #0b111c;
+  --bg-hover: rgba(30, 41, 59, 0.72);
+  --bg-table-head: rgba(11, 15, 23, 0.72);
   --border-subtle: #1e293b;
   --border-light: #334155;
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-cyan: #06b6d4;
+  --text-secondary: #a3b3c9;
+  --text-muted: #7688a1;
+
+  --accent-cyan: #22d3ee;
   --accent-green: #10b981;
   --accent-amber: #f59e0b;
   --accent-red: #ef4444;
   --accent-blue: #3b82f6;
+
+  --banner-cyan-bg: rgba(6, 182, 212, 0.10);
+  --banner-cyan-border: rgba(34, 211, 238, 0.30);
+  --banner-cyan-text: #a5f3fc;
+
+  --banner-amber-bg: rgba(245, 158, 11, 0.10);
+  --banner-amber-border: rgba(245, 158, 11, 0.32);
+  --banner-amber-text: #fde68a;
+
+  --banner-red-bg: rgba(239, 68, 68, 0.10);
+  --banner-red-border: rgba(239, 68, 68, 0.35);
+  --banner-red-text: #fecaca;
+
+  --badge-critical-bg: rgba(239, 68, 68, 0.15);
+  --badge-critical-border: rgba(239, 68, 68, 0.35);
+  --badge-critical-text: #fca5a5;
+
+  --badge-warning-bg: rgba(245, 158, 11, 0.15);
+  --badge-warning-border: rgba(245, 158, 11, 0.35);
+  --badge-warning-text: #fcd34d;
+
+  --badge-success-bg: rgba(16, 185, 129, 0.15);
+  --badge-success-border: rgba(16, 185, 129, 0.35);
+  --badge-success-text: #6ee7b7;
+
+  --badge-info-bg: rgba(6, 182, 212, 0.15);
+  --badge-info-border: rgba(6, 182, 212, 0.35);
+  --badge-info-text: #67e8f9;
+
+  --badge-neutral-bg: rgba(148, 163, 184, 0.12);
+  --badge-neutral-border: rgba(148, 163, 184, 0.28);
+  --badge-neutral-text: #cbd5e1;
+
+  --chart-grid: #1f2b3e;
+  --chart-tick: #8fa1b9;
+  --chart-axis: #334155;
+  --chart-tooltip-bg: #0f172a;
+  --chart-tooltip-border: #334155;
+  --chart-tooltip-text: #f8fafc;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 html.light {
+  color-scheme: light;
   --bg-canvas: #f1f5f9;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
-  --border-subtle: #e2e8f0;
-  --border-light: #cbd5e1;
+  --bg-elevated: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-hover: #f1f5f9;
+  --bg-table-head: #f8fafc;
+  --border-subtle: #dbe4ee;
+  --border-light: #bcc9d8;
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-cyan: #0891b2;
-  --accent-green: #059669;
-  --accent-amber: #d97706;
-  --accent-red: #dc2626;
-  --accent-blue: #2563eb;
+  --text-secondary: #334155;
+  --text-muted: #52637a;
+
+  --accent-cyan: #0e7490;
+  --accent-green: #047857;
+  --accent-amber: #b45309;
+  --accent-red: #b91c1c;
+  --accent-blue: #1d4ed8;
+
+  --banner-cyan-bg: #ecfeff;
+  --banner-cyan-border: #67e8f9;
+  --banner-cyan-text: #155e75;
+
+  --banner-amber-bg: #fffbeb;
+  --banner-amber-border: #fcd34d;
+  --banner-amber-text: #92400e;
+
+  --banner-red-bg: #fef2f2;
+  --banner-red-border: #fca5a5;
+  --banner-red-text: #991b1b;
+
+  --badge-critical-bg: #fef2f2;
+  --badge-critical-border: #fca5a5;
+  --badge-critical-text: #991b1b;
+
+  --badge-warning-bg: #fffbeb;
+  --badge-warning-border: #fcd34d;
+  --badge-warning-text: #92400e;
+
+  --badge-success-bg: #ecfdf5;
+  --badge-success-border: #6ee7b7;
+  --badge-success-text: #065f46;
+
+  --badge-info-bg: #ecfeff;
+  --badge-info-border: #67e8f9;
+  --badge-info-text: #155e75;
+
+  --badge-neutral-bg: #f1f5f9;
+  --badge-neutral-border: #cbd5e1;
+  --badge-neutral-text: #334155;
+
+  --chart-grid: #e2e8f0;
+  --chart-tick: #475569;
+  --chart-axis: #cbd5e1;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #cbd5e1;
+  --chart-tooltip-text: #0f172a;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .font-mono-telemetry {
-  font-family: var(--font-jetbrains-mono), "Fira Code", Menlo, Consolas, monospace;
+  font-family: "JetBrains Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* Semantic banners that maintain high contrast in both dark and light mode */
+.gg-banner-amber {
+  background-color: var(--banner-amber-bg);
+  border: 1px solid var(--banner-amber-border);
+  color: var(--banner-amber-text);
+}
+
+.gg-banner-cyan {
+  background-color: var(--banner-cyan-bg);
+  border: 1px solid var(--banner-cyan-border);
+  color: var(--banner-cyan-text);
+}
+
+.gg-banner-red {
+  background-color: var(--banner-red-bg);
+  border: 1px solid var(--banner-red-border);
+  color: var(--banner-red-text);
+}
+
+/* Accessible keyboard focus indicator */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
 }
 
 /* Custom industrial scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
-  border-radius: 3px;
+  background: var(--border-light);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border-light);
+  background: var(--text-muted);
 }

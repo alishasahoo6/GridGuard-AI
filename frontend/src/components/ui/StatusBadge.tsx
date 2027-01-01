@@ -7,17 +7,32 @@ export type BadgeStatus =
   | "info"
   | "neutral";
 
-const STATUS_STYLES: Record<BadgeStatus, string> = {
-  critical:
-    "bg-red-500/15 text-[#EF4444] border-red-500/35",
-  warning:
-    "bg-amber-500/15 text-[#F59E0B] border-amber-500/35",
-  success:
-    "bg-emerald-500/15 text-[#10B981] border-emerald-500/35",
-  info:
-    "bg-cyan-500/15 text-[#06B6D4] border-cyan-500/35",
-  neutral:
-    "bg-slate-400/10 text-[#94A3B8] border-slate-400/25",
+const STATUS_VARS: Record<BadgeStatus, React.CSSProperties> = {
+  critical: {
+    backgroundColor: "var(--badge-critical-bg)",
+    color: "var(--badge-critical-text)",
+    borderColor: "var(--badge-critical-border)",
+  },
+  warning: {
+    backgroundColor: "var(--badge-warning-bg)",
+    color: "var(--badge-warning-text)",
+    borderColor: "var(--badge-warning-border)",
+  },
+  success: {
+    backgroundColor: "var(--badge-success-bg)",
+    color: "var(--badge-success-text)",
+    borderColor: "var(--badge-success-border)",
+  },
+  info: {
+    backgroundColor: "var(--badge-info-bg)",
+    color: "var(--badge-info-text)",
+    borderColor: "var(--badge-info-border)",
+  },
+  neutral: {
+    backgroundColor: "var(--badge-neutral-bg)",
+    color: "var(--badge-neutral-text)",
+    borderColor: "var(--badge-neutral-border)",
+  },
 };
 
 interface StatusBadgeProps {
@@ -33,7 +48,8 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${STATUS_STYLES[status]} ${className}`}
+      style={STATUS_VARS[status]}
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${className}`}
     >
       {label}
     </span>

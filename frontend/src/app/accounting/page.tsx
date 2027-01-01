@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, AlertTriangle, Cpu, Gauge, Zap } from "lucide-react";
 import {
@@ -44,28 +44,39 @@ export default function AccountingPage() {
   const [lossPct, setLossPct] = useState<string>("3.5");
   const [reconciling, setReconciling] = useState<boolean>(false);
   const [customRec, setCustomRec] = useState<Record<string, unknown> | null>(null);
-
-  const loadTopology = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await gridGuardApi.getTopology(15);
-      setTopology(res);
-      if (res.topology.transformers.length > 0) {
-        const first = res.topology.transformers[0];
-        setSelectedTxId(first.transformer.transformer_id);
-        setInputKwh(String(first.simulated_input_kwh));
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load topology");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [retryTick, setRetryTick] = useState<number>(0);
 
   useEffect(() => {
-    void loadTopology();
-  }, [loadTopology]);
+    let active = true;
+    gridGuardApi
+      .getTopology(15)
+      .then((res) => {
+        if (!active) return;
+        setTopology(res);
+        if (res.topology.transformers.length > 0) {
+          const first = res.topology.transformers[0];
+          setSelectedTxId(first.transformer.transformer_id);
+          setInputKwh(String(first.simulated_input_kwh));
+        }
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load topology");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [retryTick]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    setRetryTick((n) => n + 1);
+  };
 
   const transformers = topology?.topology.transformers ?? [];
   const selectedTx: TopologyTransformerNode | undefined =
@@ -105,7 +116,7 @@ export default function AccountingPage() {
   };
 
   if (loading) return <StatePanel state="loading" title="Loading feeder topology & energy balance" />;
-  if (error) return <StatePanel state="error" message={error} onRetry={loadTopology} />;
+  if (error) return <StatePanel state="error" message={error} onRetry={handleRetry} />;
   if (!selectedTx) return <StatePanel state="empty" />;
 
   const rawInput = activeRec["transformer_input_kwh"];
@@ -151,7 +162,7 @@ export default function AccountingPage() {
   return (
     <div className="space-y-4">
       {topology?.simulation_notice && (
-        <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-[11px] text-cyan-200">
+        <div className="gg-banner-cyan rounded-lg px-3.5 py-2 text-[11px]">
           {topology.simulation_notice} {topology.disclosure}
         </div>
       )}
@@ -238,18 +249,18 @@ export default function AccountingPage() {
                   onClick={() => handleSelectTransformer(tx)}
                   className={`flex flex-col items-start rounded-lg border p-3 text-left transition-all ${
                     isSelected
-                      ? "border-[#06B6D4] bg-[#06B6D4]/10 shadow-sm"
-                      : "border-[#1E293B] bg-[#0B0F17] hover:border-[#334155]"
+                      ? "border-[var(--accent-cyan)] bg-[var(--banner-cyan-bg)] shadow-sm"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-light)]"
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono-telemetry text-xs font-semibold text-[#F8FAFC]">
-                      <Cpu className="h-3.5 w-3.5 text-[#06B6D4]" />
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono-telemetry text-xs font-semibold text-[var(--text-primary)]">
+                      <Cpu className="h-3.5 w-3.5 text-[var(--accent-cyan)]" />
                       {id}
                     </span>
                     <StatusBadge label={st.replaceAll("_", " ")} status={statusToBadge(st)} />
                   </div>
-                  <div className="mt-2 flex w-full justify-between font-mono-telemetry text-[11px] text-[#94A3B8]">
+                  <div className="mt-2 flex w-full justify-between font-mono-telemetry text-[11px] text-[var(--text-secondary)]">
                     <span>{tx.meters.length} meters</span>
                     <span>Residual: {resPctText}</span>
                   </div>
@@ -259,10 +270,10 @@ export default function AccountingPage() {
           </div>
 
           {/* Downstream Smart Meter Grid */}
-          <div className="rounded-md border border-[#1E293B] bg-[#0B0F17] p-3">
-            <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               <span>Downstream Smart Meters ({selectedTx.transformer.transformer_id})</span>
-              <span className="font-mono-telemetry text-[#64748B]">
+              <span className="font-mono-telemetry text-[var(--text-muted)]">
                 Window: {selectedTx.window_start} → {selectedTx.window_end}
               </span>
             </div>
@@ -272,14 +283,14 @@ export default function AccountingPage() {
                   key={m.consumer_id}
                   href={`/?consumer_id=${encodeURIComponent(m.consumer_id)}`}
                   title={`Inspect ${m.consumer_id} in Consumer Investigation Dossier`}
-                  className={`block rounded border px-2.5 py-2 text-[11px] transition-colors hover:border-[#06B6D4] ${
+                  className={`block rounded border px-2.5 py-2 text-[11px] transition-colors hover:border-[var(--accent-cyan)] ${
                     m.has_readings
-                      ? "border-[#1E293B] bg-[#111827]"
-                      : "border-amber-500/30 bg-amber-500/5"
+                      ? "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                      : "border-[var(--banner-amber-border)] bg-[var(--banner-amber-bg)]"
                   }`}
                 >
-                  <TruncatedId id={m.consumer_id} head={6} tail={4} className="text-[#06B6D4]" />
-                  <div className="mt-1 font-mono-telemetry text-[11px] text-[#94A3B8]">
+                  <TruncatedId id={m.consumer_id} head={6} tail={4} className="text-[var(--accent-cyan)]" />
+                  <div className="mt-1 font-mono-telemetry text-[11px] text-[var(--text-secondary)]">
                     {m.has_readings ? `${m.total_kwh.toLocaleString()} kWh` : "NO DATA"}
                   </div>
                 </Link>
@@ -299,39 +310,39 @@ export default function AccountingPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={balanceChartData} margin={{ top: 8, right: 12, bottom: 24, left: 8 }}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: "#94A3B8", fontSize: 10 }}
+                    tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                     label={{
                       value: "Balance Component",
                       position: "insideBottom",
                       offset: -12,
-                      fill: "#64748B",
+                      fill: "var(--chart-tick)",
                       fontSize: 10,
                     }}
                   />
                   <YAxis
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                     width={58}
                     label={{
                       value: "Energy (kWh)",
                       angle: -90,
                       position: "insideLeft",
-                      fill: "#64748B",
+                      fill: "var(--chart-tick)",
                       fontSize: 10,
                     }}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#334155",
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      borderColor: "var(--chart-tooltip-border)",
                       fontSize: "11px",
-                      color: "#F8FAFC",
+                      color: "var(--chart-tooltip-text)",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
-                  <Bar dataKey="kwh" name="Energy (kWh)" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  <Bar dataKey="kwh" name="Energy (kWh)" fill="#06B6D4" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                     {balanceChartData.map((entry, idx) => (
                       <Cell key={idx} fill={entry.fill} />
                     ))}
@@ -347,20 +358,20 @@ export default function AccountingPage() {
             title="Feeder-Wide Transformer Comparison & Simulator"
             subtitle="Override transformer input or technical loss % to test reconciliation"
           >
-            <div className="mb-3 flex flex-wrap items-end gap-2 rounded-md border border-[#1E293B] bg-[#0B0F17] p-2.5">
+            <div className="mb-3 flex flex-wrap items-end gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5">
               <div>
-                <label className="block text-[10px] font-semibold uppercase text-[#94A3B8]">
+                <label className="block text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                   Input Energy (kWh)
                 </label>
                 <input
                   type="number"
                   value={inputKwh}
                   onChange={(e) => setInputKwh(e.target.value)}
-                  className="mt-1 w-32 rounded border border-[#1E293B] bg-[#111827] px-2 py-1 font-mono-telemetry text-xs text-[#F8FAFC]"
+                  className="mt-1 w-32 rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 font-mono-telemetry text-xs text-[var(--text-primary)]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-semibold uppercase text-[#94A3B8]">
+                <label className="block text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                   Tech Loss (%)
                 </label>
                 <input
@@ -368,14 +379,14 @@ export default function AccountingPage() {
                   step="0.5"
                   value={lossPct}
                   onChange={(e) => setLossPct(e.target.value)}
-                  className="mt-1 w-24 rounded border border-[#1E293B] bg-[#111827] px-2 py-1 font-mono-telemetry text-xs text-[#F8FAFC]"
+                  className="mt-1 w-24 rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2 py-1 font-mono-telemetry text-xs text-[var(--text-primary)]"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => void handleRunReconcile()}
                 disabled={reconciling}
-                className="rounded border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-3 py-1.5 text-xs font-medium text-[#06B6D4] hover:bg-[#06B6D4]/25 disabled:opacity-40"
+                className="rounded border border-[var(--banner-cyan-border)] bg-[var(--banner-cyan-bg)] px-3 py-1.5 text-xs font-medium text-[var(--accent-cyan)] hover:opacity-90 disabled:opacity-40"
               >
                 {reconciling ? "Reconciling..." : "Recalculate"}
               </button>
@@ -383,35 +394,35 @@ export default function AccountingPage() {
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={txComparisonData} margin={{ top: 6, right: 10, bottom: 24, left: 8 }}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis
                     dataKey="id"
-                    tick={{ fill: "#94A3B8", fontSize: 10 }}
+                    tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                     label={{
                       value: "Distribution Transformer",
                       position: "insideBottom",
                       offset: -12,
-                      fill: "#64748B",
+                      fill: "var(--chart-tick)",
                       fontSize: 10,
                     }}
                   />
                   <YAxis
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                     width={58}
                     label={{
                       value: "kWh",
                       angle: -90,
                       position: "insideLeft",
-                      fill: "#64748B",
+                      fill: "var(--chart-tick)",
                       fontSize: 10,
                     }}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#334155",
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      borderColor: "var(--chart-tooltip-border)",
                       fontSize: "11px",
-                      color: "#F8FAFC",
+                      color: "var(--chart-tooltip-text)",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />

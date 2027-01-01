@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Activity, AlertTriangle, Crosshair, ShieldAlert } from "lucide-react";
 import {
   Bar,
@@ -26,27 +26,38 @@ export default function FalsePositiveAuditPage() {
   const [selectedThreshold, setSelectedThreshold] = useState<number>(0.5);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await gridGuardApi.getFalsePositives();
-      setData(res);
-      setSelectedThreshold(res.false_positive_analysis.threshold_used ?? 0.5);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load false-positive analysis");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [retryTick, setRetryTick] = useState<number>(0);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let active = true;
+    gridGuardApi
+      .getFalsePositives()
+      .then((res) => {
+        if (!active) return;
+        setData(res);
+        setSelectedThreshold(res.false_positive_analysis.threshold_used ?? 0.5);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load false-positive analysis");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [retryTick]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    setRetryTick((n) => n + 1);
+  };
 
   if (loading) return <StatePanel state="loading" title="Loading false-positive & dispatch audit" />;
-  if (error) return <StatePanel state="error" message={error} onRetry={loadData} />;
+  if (error) return <StatePanel state="error" message={error} onRetry={handleRetry} />;
   if (!data) return <StatePanel state="empty" />;
 
   const fp = data.false_positive_analysis;
@@ -59,7 +70,6 @@ export default function FalsePositiveAuditPage() {
   const fpr = activePoint ? activePoint.false_positive_rate : fp.false_positive_rate;
   const f1 = activePoint ? activePoint.f1_score : fp.f1_score;
 
-  // Confusion counts for default 0.50 (exact from JSON), or TP/FP counts at selected threshold
   const totalPos = fp.confusion_counts.true_positives + fp.confusion_counts.false_negatives;
   const totalNeg = fp.confusion_counts.false_positives + fp.confusion_counts.true_negatives;
   const tpCount = activePoint ? activePoint.tp_count : fp.confusion_counts.true_positives;
@@ -77,11 +87,10 @@ export default function FalsePositiveAuditPage() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">
-        {data.disclosure} Candidate labels (`FLAG`) represent historical inspection flags across multi-month windows, not per-day verified theft events.
+      <div className="gg-banner-amber rounded-lg px-3.5 py-2 text-[11px]">
+        {data.disclosure} Candidate labels (FLAG) represent historical inspection flags across multi-month windows, not per-day verified theft events.
       </div>
 
-      {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Evaluated Cohort"
@@ -115,7 +124,6 @@ export default function FalsePositiveAuditPage() {
         />
       </div>
 
-      {/* Threshold Selector & Confusion Matrix */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-5">
           <ChartContainer
@@ -126,7 +134,7 @@ export default function FalsePositiveAuditPage() {
                 value={selectedThreshold}
                 onChange={(e) => setSelectedThreshold(Number(e.target.value))}
                 aria-label="Decision threshold"
-                className="rounded border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1 font-mono-telemetry text-xs text-[#F8FAFC]"
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1 font-mono-telemetry text-xs text-[var(--text-primary)]"
               >
                 {sensitivity.map((s) => (
                   <option key={s.threshold} value={s.threshold}>
@@ -137,58 +145,75 @@ export default function FalsePositiveAuditPage() {
             }
           >
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3">
-                <div className="text-[10px] font-semibold uppercase text-emerald-300">
+              <div
+                style={{
+                  backgroundColor: "var(--badge-success-bg)",
+                  borderColor: "var(--badge-success-border)",
+                }}
+                className="rounded-md border p-3"
+              >
+                <div style={{ color: "var(--badge-success-text)" }} className="text-[10px] font-semibold uppercase">
                   True Positives (Concordant)
                 </div>
-                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#10B981]">
+                <div style={{ color: "var(--accent-green)" }} className="mt-1 font-mono-telemetry text-2xl font-bold">
                   {tpCount.toLocaleString()}
                 </div>
-                <div className="mt-1 text-[11px] text-[#94A3B8]">
-                  Flagged & candidate label = 1
+                <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                  Flagged &amp; candidate label = 1
                 </div>
               </div>
 
-              <div className="rounded-md border border-red-500/30 bg-red-500/10 p-3">
-                <div className="text-[10px] font-semibold uppercase text-red-300">
+              <div
+                style={{
+                  backgroundColor: "var(--badge-critical-bg)",
+                  borderColor: "var(--badge-critical-border)",
+                }}
+                className="rounded-md border p-3"
+              >
+                <div style={{ color: "var(--badge-critical-text)" }} className="text-[10px] font-semibold uppercase">
                   False Positives (Dispatch Risk)
                 </div>
-                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#EF4444]">
+                <div style={{ color: "var(--accent-red)" }} className="mt-1 font-mono-telemetry text-2xl font-bold">
                   {fpCount.toLocaleString()}
                 </div>
-                <div className="mt-1 text-[11px] text-[#94A3B8]">
-                  Flagged & candidate label = 0
+                <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                  Flagged &amp; candidate label = 0
                 </div>
               </div>
 
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3">
-                <div className="text-[10px] font-semibold uppercase text-amber-300">
+              <div
+                style={{
+                  backgroundColor: "var(--badge-warning-bg)",
+                  borderColor: "var(--badge-warning-border)",
+                }}
+                className="rounded-md border p-3"
+              >
+                <div style={{ color: "var(--badge-warning-text)" }} className="text-[10px] font-semibold uppercase">
                   False Negatives (Missed)
                 </div>
-                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#F59E0B]">
+                <div style={{ color: "var(--accent-amber)" }} className="mt-1 font-mono-telemetry text-2xl font-bold">
                   {fnCount.toLocaleString()}
                 </div>
-                <div className="mt-1 text-[11px] text-[#94A3B8]">
-                  Below τ & candidate label = 1
+                <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                  Below τ &amp; candidate label = 1
                 </div>
               </div>
 
-              <div className="rounded-md border border-[#1E293B] bg-[#0B0F17] p-3">
-                <div className="text-[10px] font-semibold uppercase text-[#94A3B8]">
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <div className="text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                   True Negatives (Routine)
                 </div>
-                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[#F8FAFC]">
+                <div className="mt-1 font-mono-telemetry text-2xl font-bold text-[var(--text-primary)]">
                   {tnCount.toLocaleString()}
                 </div>
-                <div className="mt-1 text-[11px] text-[#64748B]">
-                  Below τ & candidate label = 0
+                <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Below τ &amp; candidate label = 0
                 </div>
               </div>
             </div>
           </ChartContainer>
         </div>
 
-        {/* Threshold Sensitivity Curve */}
         <div className="xl:col-span-7">
           <ChartContainer
             title="Threshold Sensitivity Analysis (τ = 0.1 → 0.9)"
@@ -197,46 +222,48 @@ export default function FalsePositiveAuditPage() {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={sensitivity} margin={{ top: 10, right: 16, bottom: 24, left: 8 }}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis
                     dataKey="threshold"
-                    tick={{ fill: "#94A3B8", fontSize: 10 }}
+                    tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                    stroke="var(--chart-axis)"
                     label={{
                       value: "Decision Threshold (τ)",
                       position: "insideBottom",
                       offset: -12,
-                      fill: "#64748B",
+                      fill: "var(--chart-tick)",
                       fontSize: 10,
                     }}
                   />
                   <YAxis
                     domain={[0, 1]}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                    stroke="var(--chart-axis)"
                     width={46}
                     label={{
                       value: "Rate / Score",
                       angle: -90,
                       position: "insideLeft",
-                      fill: "#64748B",
+                      fill: "var(--chart-tick)",
                       fontSize: 10,
                     }}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#334155",
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      borderColor: "var(--chart-tooltip-border)",
                       fontSize: "11px",
-                      color: "#F8FAFC",
+                      color: "var(--chart-tooltip-text)",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
                   <ReferenceLine
                     x={selectedThreshold}
-                    stroke="#F8FAFC"
+                    stroke="var(--text-primary)"
                     strokeDasharray="4 4"
                     label={{
                       value: `τ=${selectedThreshold.toFixed(1)}`,
-                      fill: "#F8FAFC",
+                      fill: "var(--text-primary)",
                       fontSize: 10,
                       position: "insideTopRight",
                     }}
@@ -252,7 +279,6 @@ export default function FalsePositiveAuditPage() {
         </div>
       </div>
 
-      {/* Driver Breakdown + Segment Feature Distributions */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-6">
           <ChartContainer
@@ -261,37 +287,20 @@ export default function FalsePositiveAuditPage() {
           >
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={driverData} margin={{ top: 8, right: 16, bottom: 26, left: 8 }}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="driver"
-                    tick={{ fill: "#94A3B8", fontSize: 9 }}
-                    interval={0}
-                    angle={-12}
-                    textAnchor="end"
-                    height={46}
-                  />
-                  <YAxis
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={46}
-                    label={{
-                      value: "FP Count",
-                      angle: -90,
-                      position: "insideLeft",
-                      fill: "#64748B",
-                      fontSize: 10,
-                    }}
-                  />
+                <BarChart layout="vertical" data={driverData} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                  <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--chart-tick)", fontSize: 10 }} stroke="var(--chart-axis)" />
+                  <YAxis type="category" dataKey="driver" interval={0} width={142} tick={{ fill: "var(--chart-tick)", fontSize: 9 }} stroke="var(--chart-axis)" />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#334155",
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      borderColor: "var(--chart-tooltip-border)",
                       fontSize: "11px",
-                      color: "#F8FAFC",
+                      color: "var(--chart-tooltip-text)",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
-                  <Bar dataKey="count" name="False-Positive Consumers" fill="#F59E0B" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="count" name="False-Positive Consumers" fill="var(--accent-amber)" radius={[0, 4, 4, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -307,26 +316,26 @@ export default function FalsePositiveAuditPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1E293B] text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                  <tr className="border-b border-[var(--border-subtle)] text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
                     <th className="py-2 pr-3">Feature</th>
                     <th className="py-2 pr-3 text-right">FP Median</th>
                     <th className="py-2 pr-3 text-right">TP Median</th>
                     <th className="py-2 text-right">TN Median</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E293B] font-mono-telemetry">
+                <tbody className="divide-y divide-[var(--border-subtle)] font-mono-telemetry">
                   {Object.entries(fp.segment_distributions ?? {}).map(([feat, segs]) => (
                     <tr key={feat}>
-                      <td className="py-2.5 pr-3 font-sans text-[#F8FAFC]">
+                      <td className="py-2.5 pr-3 font-sans text-[var(--text-primary)]">
                         {feat.replaceAll("_", " ")}
                       </td>
-                      <td className="py-2.5 pr-3 text-right text-[#EF4444]">
+                      <td style={{ color: "var(--accent-red)" }} className="py-2.5 pr-3 text-right">
                         {segs.False_Positives?.median.toFixed(3) ?? "—"}
                       </td>
-                      <td className="py-2.5 pr-3 text-right text-[#10B981]">
+                      <td style={{ color: "var(--accent-green)" }} className="py-2.5 pr-3 text-right">
                         {segs.True_Positives?.median.toFixed(3) ?? "—"}
                       </td>
-                      <td className="py-2.5 text-right text-[#94A3B8]">
+                      <td className="py-2.5 text-right text-[var(--text-secondary)]">
                         {segs.True_Negatives?.median.toFixed(3) ?? "—"}
                       </td>
                     </tr>

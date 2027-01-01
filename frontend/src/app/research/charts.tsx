@@ -7,10 +7,16 @@ import {
 } from "@/lib/research";
 import {Card, Name, Table, Toggle} from "./shared";
 
-const axis = {tick: {fill: "#a3b4ca", fontSize: 11}, tickLine: false, axisLine: false};
+const axis = {tick: {fill: "var(--chart-tick)", fontSize: 11}, tickLine: false, axisLine: false};
 const tooltip = {
-  contentStyle: {background: "#0b1322", border: "1px solid #334155", borderRadius: 8, fontSize: 12},
-  labelStyle: {color: "#f8fafc", marginBottom: 4},
+  contentStyle: {
+    background: "var(--chart-tooltip-bg)",
+    border: "1px solid var(--chart-tooltip-border)",
+    borderRadius: 8,
+    fontSize: 12,
+    color: "var(--chart-tooltip-text)",
+  },
+  labelStyle: {color: "var(--chart-tooltip-text)", marginBottom: 4},
   isAnimationActive: false,
 };
 // Measure the visible chart itself, avoiding a zero-size intermediate wrapper on resize.
@@ -25,12 +31,12 @@ export function Bars({label, rows, format}: {
     <div className="lab-chart" style={{height: Math.max(210, data.length * 36 + 30)}}>
         <BarChart responsive style={chartSize} data={data} layout="vertical" margin={{left:0, right:65, top:0, bottom:0}}
           accessibilityLayer title={label}>
-          <CartesianGrid stroke="#2a374b" strokeDasharray="3 4" horizontal={false}/>
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 4" horizontal={false}/>
           <YAxis {...axis} dataKey="label" type="category" width={120} interval={0} tickMargin={10}/>
           <XAxis {...axis} type="number" domain={[0, "auto"]} height={24} tickCount={4} tickMargin={8}/>
-          <Tooltip {...tooltip} cursor={{fill:"#ffffff06"}} formatter={v => [format(Number(v)), label]}/>
+          <Tooltip {...tooltip} cursor={{fill:"var(--bg-hover)"}} formatter={v => [format(Number(v)), label]}/>
           <Bar dataKey="value" isAnimationActive={false} barSize={18} radius={[0,4,4,0]}>
-            <LabelList dataKey="display" position="right" fill="#e2e8f0" fontSize={12} offset={8}/>
+            <LabelList dataKey="display" position="right" fill="var(--text-primary)" fontSize={12} offset={8}/>
           </Bar>
         </BarChart>
     </div>
@@ -45,14 +51,14 @@ export function Series({rows, label, format}: {
   return <figure aria-label={label}>
     <div className="lab-chart">
         <LineChart responsive style={chartSize} data={rows} accessibilityLayer title={label} margin={{top:12, right:16, left:0, bottom:0}}>
-          <CartesianGrid stroke="#2a374b" strokeDasharray="3 4" vertical={false}/>
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 4" vertical={false}/>
           <XAxis {...axis} dataKey="label" interval="preserveStartEnd" padding={{left:10, right:5}} tickMargin={9}/>
           <YAxis {...axis} width={43} tickCount={5} domain={["auto","auto"]} tickFormatter={n =>
             Math.abs(n) >= 1000 ? n / 1000 + "k" : String(n)}/>
-          <Tooltip {...tooltip} formatter={(v, name) => [format(Number(v)), name]} cursor={{stroke:"#94a3b8"}}/>
+          <Tooltip {...tooltip} formatter={(v, name) => [format(Number(v)), name]} cursor={{stroke:"var(--chart-axis)"}}/>
           {models.map(m => <Line key={m} dataKey={m} name={modelName[m]} type="linear"
             stroke={colors[m]} strokeWidth={2.6} strokeDasharray={m === "rocket" ? "6 4" : m === "robust" ? "2 3" : undefined}
-            strokeLinecap="round" dot={{r:3.6, fill:colors[m], stroke:"#111827", strokeWidth:1.4}} activeDot={{r:5}}
+            strokeLinecap="round" dot={{r:3.6, fill:colors[m], stroke:"var(--bg-surface)", strokeWidth:1.4}} activeDot={{r:5}}
             isAnimationActive={false} connectNulls={false}/>)}
         </LineChart>
     </div>

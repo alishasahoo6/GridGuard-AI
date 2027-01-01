@@ -1,8 +1,9 @@
 import {createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode} from "react";
 import {AlertCircle, LoaderCircle, RotateCcw} from "lucide-react";
 import {
-  colors, modelName, models, readResearch, type Model, type Population, type Query, type Reports, type Scenario,
+  colors, modelName, models, readResearch, ResearchAuthError, type Model, type Population, type Query, type Reports, type Scenario,
 } from "@/lib/research";
+import {useOperatorAuth} from "@/components/layout/OperatorAuthContext";
 
 export interface Selection {panel: Population; scenario: Scenario}
 export const Session = createContext({access: "", protocol: ""});
@@ -18,6 +19,7 @@ export function Resource<Q extends Query>({query, children}: {
   query: Q; children: (value: Reports[Q["endpoint"]]) => ReactNode;
 }) {
   const {access, protocol} = useContext(Session);
+  const {clearToken} = useOperatorAuth();
   const [attempt, setAttempt] = useState(0);
   const request = JSON.stringify(query);
   const [result, setResult] = useState<{
@@ -28,10 +30,12 @@ export function Resource<Q extends Query>({query, children}: {
     readResearch<Q>(JSON.parse(request), access, controller.signal, protocol)
       .then(value => { if (!controller.signal.aborted) setResult({request, attempt, value}); })
       .catch(error => {
-        if (!controller.signal.aborted) setResult({request, attempt, error: error.message || "Research data unavailable."});
+        if (controller.signal.aborted) return;
+        if (error instanceof ResearchAuthError) clearToken(error.message);
+        else setResult({request, attempt, error: error.message || "Research data unavailable."});
       });
     return () => controller.abort();
-  }, [access, protocol, request, attempt]);
+  }, [access, protocol, request, attempt, clearToken]);
 
   if (!result || result.request !== request || result.attempt !== attempt)
     return <div className="lab-loading" role="status"><LoaderCircle size={18} className="animate-spin" />

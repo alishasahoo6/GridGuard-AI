@@ -40,10 +40,10 @@ export function TruncatedId({
         type="button"
         onClick={handleCopy}
         aria-label={`Copy ID ${id}`}
-        className="rounded p-0.5 text-[#64748B] transition-colors hover:bg-[#1E293B] hover:text-[#F8FAFC]"
+        className="rounded p-0.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
       >
         {copied ? (
-          <Check className="h-3 w-3 text-[#10B981]" />
+          <Check className="h-3 w-3 text-[var(--accent-green)]" />
         ) : (
           <Copy className="h-3 w-3" />
         )}

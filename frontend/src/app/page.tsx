@@ -75,31 +75,43 @@ export default function ConsumerDossierPage() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
 
-  const loadRankings = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await gridGuardApi.getConsumerRankings({
+  const [retryTick, setRetryTick] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    gridGuardApi
+      .getConsumerRankings({
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
         search: searchQuery || undefined,
         priority: priorityFilter === "ALL" ? undefined : priorityFilter,
+      })
+      .then((res) => {
+        if (!active) return;
+        setItems(res.items);
+        setTotalCount(res.total_count);
+        setGlobalTotalCount(res.global_total_count || res.total_count);
+        setGlobalPriorityCounts(res.global_priority_counts ?? res.priority_counts ?? {});
+        setDisclosure(res.disclosure);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load rankings");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      setItems(res.items);
-      setTotalCount(res.total_count);
-      setGlobalTotalCount(res.global_total_count || res.total_count);
-      setGlobalPriorityCounts(res.global_priority_counts ?? res.priority_counts ?? {});
-      setDisclosure(res.disclosure);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load rankings");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, searchQuery, priorityFilter]);
+    return () => {
+      active = false;
+    };
+  }, [page, searchQuery, priorityFilter, retryTick]);
 
-  useEffect(() => {
-    void loadRankings();
-  }, [loadRankings]);
+  const loadRankings = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setRetryTick((n) => n + 1);
+  }, []);
 
   const openInvestigation = useCallback(async (item: ConsumerRankingItem) => {
     setSelected(item);
@@ -151,22 +163,35 @@ export default function ConsumerDossierPage() {
   // Auto-select from ?consumer_id= query param or first row on initial load
   useEffect(() => {
     if (selected) return;
+    let active = true;
     const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     const targetId = params?.get("consumer_id");
     if (targetId) {
       const matched = items.find((it) => it.consumer_id === targetId);
       if (matched) {
-        void openInvestigation(matched);
+        queueMicrotask(() => {
+          if (active) void openInvestigation(matched);
+        });
       } else if (!loading) {
-        setSearchInput(targetId);
-        setSearchQuery(targetId);
-        void openOutOfCohortConsumer(targetId);
+        queueMicrotask(() => {
+          if (!active) return;
+          setSearchInput(targetId);
+          setSearchQuery(targetId);
+          void openOutOfCohortConsumer(targetId);
+        });
       }
-      return;
+      return () => {
+        active = false;
+      };
     }
     if (items.length > 0) {
-      void openInvestigation(items[0]);
+      queueMicrotask(() => {
+        if (active) void openInvestigation(items[0]);
+      });
     }
+    return () => {
+      active = false;
+    };
   }, [items, loading, selected, openInvestigation, openOutOfCohortConsumer]);
 
   const handleResetFilters = () => {
@@ -214,7 +239,7 @@ export default function ConsumerDossierPage() {
       key: "rank",
       header: "#",
       render: (r) => (
-        <span className="font-mono-telemetry text-[#64748B]">
+        <span className="font-mono-telemetry text-[var(--text-muted)]">
           {r.anomaly_rank ?? "—"}
         </span>
       ),
@@ -223,7 +248,7 @@ export default function ConsumerDossierPage() {
       key: "consumer_id",
       header: "Consumer ID",
       render: (r) => (
-        <TruncatedId id={r.consumer_id} className="text-[#06B6D4]" />
+        <TruncatedId id={r.consumer_id} className="text-[var(--accent-cyan)]" />
       ),
     },
     {
@@ -231,7 +256,7 @@ export default function ConsumerDossierPage() {
       header: "Score",
       align: "right",
       render: (r) => (
-        <span className="font-mono-telemetry font-medium text-[#F8FAFC]">
+        <span className="font-mono-telemetry font-medium text-[var(--text-primary)]">
           {r.anomaly_score.toFixed(4)}
         </span>
       ),
@@ -246,12 +271,12 @@ export default function ConsumerDossierPage() {
     },
     {
       key: "mean_consumption",
-      header: "Mean (Units/d)",
+      header: "Mean",
       align: "right",
       render: (r) => (
         <span
-          title="Historical datasets do not specify physical units (kWh/MWh)"
-          className="font-mono-telemetry text-[#94A3B8]"
+          title="Raw consumption units/day (historical datasets do not document physical units)"
+          className="font-mono-telemetry text-[var(--text-secondary)]"
         >
           {r.mean_consumption !== null && r.mean_consumption !== undefined
             ? r.mean_consumption.toFixed(2)
@@ -261,10 +286,10 @@ export default function ConsumerDossierPage() {
     },
     {
       key: "valid_days",
-      header: "Valid Days",
+      header: "Days",
       align: "right",
       render: (r) => (
-        <span className="font-mono-telemetry text-[#94A3B8]">
+        <span title="Valid calendar days observed" className="font-mono-telemetry text-[var(--text-secondary)]">
           {r.valid_days_count ?? "—"}
         </span>
       ),
@@ -294,11 +319,26 @@ export default function ConsumerDossierPage() {
 
   return (
     <div className="space-y-4">
-      <Link className="text-cyan-300 underline" href="/ceew">Indian CEEW telemetry investigations</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-[var(--text-muted)]">
+          SGCC historical daily consumption cohorts (separate from Indian CEEW telemetry)
+        </span>
+        <Link
+          href="/ceew"
+          style={{
+            backgroundColor: "var(--badge-info-bg)",
+            borderColor: "var(--badge-info-border)",
+            color: "var(--badge-info-text)",
+          }}
+          className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:opacity-90"
+        >
+          Open Indian CEEW Workspace →
+        </Link>
+      </div>
       <SgccExamples />
       {disclosure && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">
-          {disclosure} Historical datasets (`data.csv` / `Electricity_Theft_Data.csv`) do not document physical units; values are reported in raw consumption units/day.
+        <div className="gg-banner-amber rounded-lg px-3.5 py-2 text-[11px]">
+          {disclosure} Historical datasets (<code className="font-mono-telemetry">data.csv</code> / <code className="font-mono-telemetry">Electricity_Theft_Data.csv</code>) do not document physical units; values are reported in raw consumption units/day.
         </div>
       )}
 
@@ -343,10 +383,13 @@ export default function ConsumerDossierPage() {
       {/* Main Split Workspace */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Left: Searchable & Paginated Rankings */}
-        <div className="space-y-3 xl:col-span-5">
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1E293B] bg-[#111827] p-2.5">
+        <div className="min-w-0 space-y-3 xl:col-span-6">
+          <div
+            style={{ boxShadow: "var(--shadow-card)" }}
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5"
+          >
             <div className="relative min-w-[160px] flex-1">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-[#64748B]" />
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
               <input
                 type="text"
                 value={searchInput}
@@ -358,7 +401,7 @@ export default function ConsumerDossierPage() {
                   }
                 }}
                 placeholder="Search Consumer ID..."
-                className="w-full rounded-md border border-[#1E293B] bg-[#0B0F17] py-1.5 pr-2 pl-8 font-mono-telemetry text-xs text-[#F8FAFC] placeholder-[#64748B] focus:border-[#06B6D4] focus:outline-none"
+                className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] py-1.5 pr-2 pl-8 font-mono-telemetry text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-cyan)] focus:outline-none"
               />
             </div>
             <select
@@ -368,7 +411,7 @@ export default function ConsumerDossierPage() {
                 setPriorityFilter(e.target.value);
               }}
               aria-label="Filter by priority"
-              className="rounded-md border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 text-xs text-[#F8FAFC] focus:border-[#06B6D4] focus:outline-none"
+              className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-cyan)] focus:outline-none"
             >
               {PRIORITIES.map((p) => (
                 <option key={p} value={p}>
@@ -382,7 +425,7 @@ export default function ConsumerDossierPage() {
                 setPage(0);
                 setSearchQuery(searchInput.trim());
               }}
-              className="rounded-md border border-[#06B6D4]/30 bg-[#06B6D4]/20 px-2.5 py-1.5 text-xs font-medium text-[#06B6D4] hover:bg-[#06B6D4]/30"
+              className="rounded-md border border-[var(--banner-cyan-border)] bg-[var(--banner-cyan-bg)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-cyan)] hover:opacity-90"
             >
               Apply
             </button>
@@ -390,7 +433,7 @@ export default function ConsumerDossierPage() {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="rounded-md border border-[#334155] bg-[#1E293B] px-2.5 py-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC]"
+                className="rounded-md border border-[var(--border-light)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Reset
               </button>
@@ -411,7 +454,7 @@ export default function ConsumerDossierPage() {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="w-full rounded-md border border-[#334155] bg-[#1E293B] py-1.5 text-xs font-medium text-[#F8FAFC] hover:bg-[#334155]"
+                className="w-full rounded-md border border-[var(--border-light)] bg-[var(--bg-elevated)] py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
               >
                 Reset Filters
               </button>
@@ -424,7 +467,10 @@ export default function ConsumerDossierPage() {
                 rowKey={(r) => r.consumer_id}
                 onRowClick={(r) => void openInvestigation(r)}
               />
-              <div className="flex items-center justify-between rounded-lg border border-[#1E293B] bg-[#111827] px-3 py-2 text-xs text-[#94A3B8]">
+              <div
+                style={{ boxShadow: "var(--shadow-card)" }}
+                className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+              >
                 <span className="font-mono-telemetry">
                   Page {page + 1} of {totalPages} ({totalCount.toLocaleString()} total)
                 </span>
@@ -433,7 +479,7 @@ export default function ConsumerDossierPage() {
                     type="button"
                     disabled={page === 0}
                     onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    className="inline-flex items-center gap-1 rounded border border-[#1E293B] bg-[#0B0F17] px-2 py-1 text-xs hover:bg-[#1E293B] disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" /> Prev
                   </button>
@@ -441,7 +487,7 @@ export default function ConsumerDossierPage() {
                     type="button"
                     disabled={page + 1 >= totalPages}
                     onClick={() => setPage((p) => p + 1)}
-                    className="inline-flex items-center gap-1 rounded border border-[#1E293B] bg-[#0B0F17] px-2 py-1 text-xs hover:bg-[#1E293B] disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
                   >
                     Next <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -452,7 +498,7 @@ export default function ConsumerDossierPage() {
         </div>
 
         {/* Right: Consumer Investigation Workspace */}
-        <div className="space-y-4 xl:col-span-7">
+        <div className="min-w-0 space-y-4 xl:col-span-6">
           {!selected ? (
             <StatePanel
               state="empty"
@@ -470,10 +516,13 @@ export default function ConsumerDossierPage() {
           ) : (
             <>
               {/* Header & Report Exports */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1E293B] bg-[#111827] p-4">
+              <div
+                style={{ boxShadow: "var(--shadow-card)" }}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+              >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Investigation Dossier
                     </span>
                     {report ? (
@@ -485,7 +534,7 @@ export default function ConsumerDossierPage() {
                       <StatusBadge label="Not in evaluated ranking cohort" status="warning" />
                     ) : null}
                     {selected.source_dataset && (
-                      <span className="font-mono-telemetry text-[11px] text-[#64748B]">
+                      <span className="font-mono-telemetry text-[11px] text-[var(--text-muted)]">
                         ({selected.source_dataset})
                       </span>
                     )}
@@ -495,16 +544,16 @@ export default function ConsumerDossierPage() {
                       id={selected.consumer_id}
                       head={12}
                       tail={8}
-                      className="text-sm font-semibold text-[#F8FAFC]"
+                      className="text-sm font-semibold text-[var(--text-primary)]"
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleExportJson}
                     disabled={!report}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#334155] bg-[#1E293B] px-3 py-1.5 text-xs font-medium text-[#F8FAFC] hover:bg-[#334155] disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-light)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
                   >
                     <Download className="h-3.5 w-3.5" /> JSON
                   </button>
@@ -512,14 +561,14 @@ export default function ConsumerDossierPage() {
                     type="button"
                     onClick={() => void handleExportPdf()}
                     disabled={exportingPdf || !report}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-3 py-1.5 text-xs font-medium text-[#06B6D4] hover:bg-[#06B6D4]/25 disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--banner-cyan-border)] bg-[var(--banner-cyan-bg)] px-3 py-1.5 text-xs font-medium text-[var(--accent-cyan)] hover:opacity-90 disabled:opacity-40"
                   >
                     <FileText className="h-3.5 w-3.5" />
                     {exportingPdf ? "Generating PDF..." : "Export PDF"}
                   </button>
                   <Link
                     href={`/exports?search=${encodeURIComponent(selected.consumer_id)}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 text-xs text-[#94A3B8] hover:border-[#334155] hover:text-[#F8FAFC]"
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:border-[var(--border-light)] hover:text-[var(--text-primary)]"
                   >
                     Archive
                   </Link>
@@ -529,14 +578,14 @@ export default function ConsumerDossierPage() {
               {selected && (selected.source_dataset ?? outOfCohortProfile?.source_dataset) === "data.csv" && <SgccEvidence key={selected.consumer_id} consumer={selected.consumer_id} />}
               {selected && (selected.source_dataset ?? outOfCohortProfile?.source_dataset) && <ReviewForm key={selected.consumer_id} cohort="sgcc" subject={(selected.source_dataset ?? outOfCohortProfile?.source_dataset)+":"+selected.consumer_id} />}
               {outOfCohortProfile && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200">
-                  <div className="font-semibold text-[#F8FAFC]">
+                <div className="gg-banner-amber rounded-lg p-4 text-xs">
+                  <div className="font-semibold text-[var(--text-primary)]">
                     {outOfCohortProfile.cohort_status}
                   </div>
-                  <p className="mt-1 text-[#94A3B8]">
+                  <p className="mt-1 text-[var(--text-secondary)]">
                     This consumer was not part of the 6,356-consumer holdout evaluation cohort, so no ML anomaly score, rank, or inspection priority is fabricated. Historical telemetry and profile features are shown below.
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-4 font-mono-telemetry text-[11px] text-[#F8FAFC]">
+                  <div className="mt-2 flex flex-wrap gap-4 font-mono-telemetry text-[11px] text-[var(--text-primary)]">
                     <span>Dataset: {outOfCohortProfile.source_dataset ?? "N/A"}</span>
                     <span>Mean: {outOfCohortProfile.mean_consumption?.toFixed(2) ?? "N/A"} units/d</span>
                     <span>Valid Days: {outOfCohortProfile.valid_days_count ?? "N/A"}</span>
@@ -571,36 +620,36 @@ export default function ConsumerDossierPage() {
                             <stop offset="95%" stopColor="#06B6D4" stopOpacity={0.0} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                        <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                         <XAxis
                           dataKey="timestamp"
-                          tick={{ fill: "#64748B", fontSize: 10 }}
+                          tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                           minTickGap={28}
                           label={{
                             value: "Observation Date",
                             position: "insideBottom",
                             offset: -12,
-                            fill: "#64748B",
+                            fill: "var(--chart-tick)",
                             fontSize: 10,
                           }}
                         />
                         <YAxis
-                          tick={{ fill: "#64748B", fontSize: 10 }}
+                          tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                           width={56}
                           label={{
                             value: "Units / Day",
                             angle: -90,
                             position: "insideLeft",
-                            fill: "#64748B",
+                            fill: "var(--chart-tick)",
                             fontSize: 10,
                           }}
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "#111827",
-                            borderColor: "#334155",
+                            backgroundColor: "var(--chart-tooltip-bg)",
+                            borderColor: "var(--chart-tooltip-border)",
                             fontSize: "11px",
-                            color: "#F8FAFC",
+                            color: "var(--chart-tooltip-text)",
                           }}
                         />
                         <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "14px" }} />
@@ -612,7 +661,7 @@ export default function ConsumerDossierPage() {
                               strokeDasharray="4 4"
                               label={{
                                 value: `Mean (${tsData.mean_baseline.toFixed(1)})`,
-                                fill: "#F59E0B",
+                                fill: "var(--accent-amber)",
                                 fontSize: 10,
                                 position: "insideTopLeft",
                               }}
@@ -643,9 +692,12 @@ export default function ConsumerDossierPage() {
               {/* Cause Assessment & Inspection Priority */}
               {report && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-lg border border-[#1E293B] bg-[#111827] p-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  <div
+                    style={{ boxShadow: "var(--shadow-card)" }}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                         Probable Cause (Hypothesis)
                       </h3>
                       <StatusBadge
@@ -657,18 +709,18 @@ export default function ConsumerDossierPage() {
                         }
                       />
                     </div>
-                    <div className="mt-2 font-mono-telemetry text-sm font-semibold text-[#F8FAFC]">
+                    <div className="mt-2 font-mono-telemetry text-sm font-semibold text-[var(--text-primary)]">
                       {report.probable_cause}
                     </div>
-                    <p className="mt-1.5 text-xs text-[#94A3B8]">
+                    <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
                       {report.cause_confidence_explanation}
                     </p>
                     {report.observed_facts.length > 0 && (
-                      <div className="mt-3 border-t border-[#1E293B] pt-2.5">
-                        <div className="text-[11px] font-semibold text-[#F8FAFC]">
+                      <div className="mt-3 border-t border-[var(--border-subtle)] pt-2.5">
+                        <div className="text-[11px] font-semibold text-[var(--text-primary)]">
                           Observed Telemetry Facts
                         </div>
-                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-[#94A3B8]">
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-[var(--text-secondary)]">
                           {report.observed_facts.slice(0, 4).map((f, idx) => (
                             <li key={idx}>{f}</li>
                           ))}
@@ -677,27 +729,30 @@ export default function ConsumerDossierPage() {
                     )}
                   </div>
 
-                  <div className="rounded-lg border border-[#1E293B] bg-[#111827] p-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  <div
+                    style={{ boxShadow: "var(--shadow-card)" }}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                         Inspection Priority & Action
                       </h3>
-                      <span className="font-mono-telemetry text-xs text-[#06B6D4]">
+                      <span className="font-mono-telemetry text-xs text-[var(--accent-cyan)]">
                         Score: {report.priority_score.toFixed(2)}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-[#F8FAFC]">
+                    <p className="mt-2 text-xs text-[var(--text-primary)]">
                       {report.recommended_diagnostic_action}
                     </p>
-                    <p className="mt-1.5 text-[11px] text-[#94A3B8]">
+                    <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
                       {report.priority_rationale}
                     </p>
                     {report.competing_hypotheses.length > 0 && (
-                      <div className="mt-3 border-t border-[#1E293B] pt-2.5">
-                        <div className="text-[11px] font-semibold text-[#F8FAFC]">
+                      <div className="mt-3 border-t border-[var(--border-subtle)] pt-2.5">
+                        <div className="text-[11px] font-semibold text-[var(--text-primary)]">
                           Competing Hypotheses
                         </div>
-                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-[#94A3B8]">
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-[var(--text-secondary)]">
                           {report.competing_hypotheses.slice(0, 3).map((h, idx) => (
                             <li key={idx}>{h}</li>
                           ))}

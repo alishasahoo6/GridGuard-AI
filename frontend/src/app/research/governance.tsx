@@ -81,7 +81,7 @@ function Criteria({data, track}: {data: Acceptance; track: string}) {
   return <>
     <div className="lab-grid">
       <Card title="Deployment blocked" subtitle="Both confirmation tracks failed the frozen criteria."
-        action={<ShieldAlert className="text-amber-400" size={21}/>}>
+        action={<ShieldAlert style={{color: "var(--accent-amber)"}} size={21}/>}>
         <ul className="lab-limits">{data.limitations.map(reason => <li key={reason}>{reason}</li>)}</ul>
       </Card>
       <Card title="P@500 feasibility" subtitle="1,035-day confirmation only · original target unchanged">

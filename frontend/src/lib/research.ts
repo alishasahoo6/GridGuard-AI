@@ -134,6 +134,8 @@ export const localOrigin = (origin: string) =>
   origin === "http://127.0.0.1:3000" || origin === "http://localhost:3000";
 export const validId = (id: string) => /^[a-zA-Z0-9_-]{1,64}$/.test(id);
 
+export class ResearchAuthError extends Error {}
+
 export async function readResearch<Q extends Query>(
   query: Q, key: string, signal: AbortSignal, protocol?: string,
 ): Promise<Reports[Q["endpoint"]]> {
@@ -151,7 +153,7 @@ export async function readResearch<Q extends Query>(
     headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
   }).catch(() => { throw new Error("Cannot reach the local research API. Check that it is running on port 8000."); });
-  if (response.status === 401) throw new Error("The research key was rejected. Check the key and unlock again.");
+  if (response.status === 401) throw new ResearchAuthError("The research key was rejected. Check the key and unlock again.");
   if (response.status === 403) throw new Error("Local access is disabled. Check the API key configuration and local address.");
   if (response.status === 404 && query.endpoint === "predictions")
     throw new Error("No saved prediction for this ID in the selected cohort and history.");

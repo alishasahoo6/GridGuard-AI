@@ -6,9 +6,10 @@ import {
   ScanSearch, ShieldAlert, Users, Waves,
 } from "lucide-react";
 import {
-  localOrigin, number, percent, readResearch, scenarioNames, switchHistory,
+  localOrigin, number, percent, readResearch, ResearchAuthError, scenarioNames, switchHistory,
   type Days, type Overview, type Population, type Scenario,
 } from "@/lib/research";
+import {useOperatorAuth} from "@/components/layout/OperatorAuthContext";
 import {Notice, Session, Toggle} from "./shared";
 import {PerformanceView} from "./performance";
 import {Budgets, Robustness, Subgroups} from "./analysis";
@@ -30,6 +31,7 @@ const origin = () => window.location.origin;
 
 export default function ResearchPage() {
   const host = useSyncExternalStore(subscribe, origin, () => "");
+  const {token, authError, setToken, clearToken} = useOperatorAuth();
   const [session, setSession] = useState<SessionData>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -48,6 +50,40 @@ export default function ResearchPage() {
     };
   }, []);
 
+  // Automatically unlock using the shared in-memory operator token from Command Center / Telemetry
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    if (!host || !localOrigin(host) || session?.access === token) {
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    let active = true;
+    readResearch({endpoint: "overview"}, token, controller.signal)
+      .then(overview => {
+        if (!active || controller.signal.aborted) return;
+        setError("");
+        setSession({overview, access: token});
+      })
+      .catch(err => {
+        if (!active || controller.signal.aborted) return;
+        const msg = err instanceof Error ? err.message : "Access unavailable.";
+        setError(msg);
+        if (err instanceof ResearchAuthError) {
+          clearToken("Authentication failed (401): invalid or missing local research key. Key cleared.");
+        }
+      })
+      .finally(() => {
+        if (active && !controller.signal.aborted) setPending(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [token, host, session?.access, clearToken]);
+
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = event.currentTarget.elements.namedItem("research-key") as HTMLInputElement;
@@ -60,18 +96,33 @@ export default function ResearchPage() {
     request.current = controller;
     try {
       const overview = await readResearch({endpoint: "overview"}, access, controller.signal);
-      if (!controller.signal.aborted) setSession({overview, access});
+      if (!controller.signal.aborted) {
+        setToken(access);
+        setSession({overview, access});
+      }
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Access unavailable.");
+      if (!controller.signal.aborted) {
+        const msg = err instanceof Error ? err.message : "Access unavailable.";
+        setError(msg);
+        if (err instanceof ResearchAuthError) {
+          clearToken("Authentication failed (401): invalid or missing local research key. Key cleared.");
+        }
+      }
     } finally {
       if (!controller.signal.aborted) setPending(false);
     }
   }
 
+  const activeError = error || authError || "";
+  const lockLab = () => {
+    setSession(undefined);
+    clearToken();
+  };
+
   return <div className="research-lab">
-    {session ?
+    {session && session.access === token ?
       <Session.Provider value={{access: session.access, protocol: session.overview.protocol_id}}>
-        <Lab overview={session.overview} lock={() => setSession(undefined)}/>
+        <Lab overview={session.overview} lock={lockLab}/>
       </Session.Provider>
       : <section className="lab-card lab-gate">
         <div className="lab-icon"><FlaskConical size={24}/></div>
@@ -79,11 +130,12 @@ export default function ResearchPage() {
         <h2>ML Research Lab</h2>
         <p>Explore frozen model results and retrospective proxy labels. These scores cannot confirm theft or authorize enforcement.</p>
         {!host ? <p role="status">Checking local access…</p> : localOrigin(host) ?
+          token && !activeError ? <p role="status">Unlocking with active operator key…</p> :
           <form onSubmit={unlock} autoComplete="off">
             <label>Local research key
               <input name="research-key" type="password" required autoComplete="off" disabled={pending}/>
             </label>
-            {error && <Notice message={error}/>}
+            {activeError && <Notice message={activeError}/>}
             <button className="lab-primary" disabled={pending}>
               <KeyRound size={16}/>{pending ? "Checking access…" : "Unlock research lab"}
             </button>

@@ -30,7 +30,11 @@ The [Phase 10.3 live diagnostics guide](reports/phase_10_3_live_diagnostics.md) 
 
 The [Phase 10.4 ESP32 guide](reports/phase_10_4_esp32_dc.md) covers the [PlatformIO firmware](firmware/esp32/), INA219 wiring for an isolated DC bench, TLS MQTT and the separate DC receiver. Run `.\venv\python.exe -B -m src.telemetry.dc_validation` for the host C++ and authenticated loopback broker exercise. Both firmware profiles compiled. Physical validation is pending.
 
-The [Phase 10.5 validation report](reports/phase_10_5_iot_validation.md) includes startup commands, 8/32/64-meter benchmarks, outage and restart checks, and paired diagnostic simulations. The [Phase 11 integration contract](reports/phase_11_telemetry_contract.md) describes the existing private read APIs. Physical verification and Phase 11 approval remain pending.
+The [Phase 10.5 validation report](reports/phase_10_5_iot_validation.md) includes startup commands, 8/32/64-meter benchmarks, outage and restart checks, and paired diagnostic simulations. The [Phase 11 integration contract](reports/phase_11_telemetry_contract.md) describes private reads from the simulated AC fleet.
+
+## Local dashboards
+
+Follow the [Phase 11.1 setup and browser checks](reports/phase_11_1_dashboard_verification.md) to run the 11 Next.js dashboards. Open the [Grid Command Center](http://127.0.0.1:3000/command-center) to inspect simulated meter data and the separate offline SGCC confirmation results. The operator key stays in memory. Physical ESP32 validation is pending. Phase 12 requires approval.
 
 ## ML Research Lab
 

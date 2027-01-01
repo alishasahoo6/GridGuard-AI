@@ -18,19 +18,15 @@ export function RouteFoundation({
       <ChartContainer
         title={title}
         subtitle={description}
-        action={<StatusBadge label="Phase 2 Route Ready" status="info" />}
+        action={<StatusBadge label="Route Ready" status="info" />}
       >
-        <div className="rounded-md border border-[#1E293B] bg-[#0B0F17] p-4 text-xs text-[#94A3B8]">
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-xs text-[var(--text-secondary)]">
           <div>
             Connected FastAPI Endpoint:{" "}
-            <span className="font-mono-telemetry text-[#06B6D4]">
+            <span className="font-mono-telemetry text-[var(--accent-cyan)]">
               {endpoint}
             </span>
           </div>
-          <p className="mt-2 text-[#64748B]">
-            Full operational dashboard widgets for this view will be implemented
-            in Phases 3–4.
-          </p>
         </div>
       </ChartContainer>
     </div>

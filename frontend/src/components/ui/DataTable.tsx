@@ -23,21 +23,27 @@ export function DataTable<T>({
   onRowClick,
 }: DataTableProps<T>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#1E293B] bg-[#111827]">
+    <div
+      style={{ boxShadow: "var(--shadow-card)" }}
+      className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+    >
       <table className="w-full border-collapse text-left text-sm">
         <thead>
-          <tr className="border-b border-[#1E293B] bg-[#0B0F17]/60 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <tr
+            style={{ backgroundColor: "var(--bg-table-head)" }}
+            className="border-b border-[var(--border-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
+          >
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-3 ${col.align === "right" ? "text-right" : "text-left"}`}
+                className={`whitespace-nowrap px-3.5 py-2.5 ${col.align === "right" ? "text-right" : "text-left"}`}
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#1E293B]">
+        <tbody className="divide-y divide-[var(--border-subtle)]">
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
@@ -46,23 +52,25 @@ export function DataTable<T>({
               onKeyDown={
                 onRowClick
                   ? (e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onRowClick(row);
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onRowClick(row);
+                      }
                     }
-                  }
                   : undefined
               }
-              className={`transition-colors ${onRowClick
-                    ? "cursor-pointer hover:bg-[#1E293B]/60 focus:bg-[#1E293B]/60 focus:outline-none"
-                    : "hover:bg-[#1E293B]/30"
+              className={`transition-colors ${
+                onRowClick
+                  ? "cursor-pointer hover:bg-[var(--bg-hover)] focus:bg-[var(--bg-hover)] focus:outline-none"
+                  : "hover:bg-[var(--bg-hover)]"
               }`}
             >
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={`px-4 py-3 text-xs text-[#F8FAFC] ${col.align === "right" ? "text-right" : "text-left"
-                    }`}
+                  className={`px-3.5 py-2.5 text-xs text-[var(--text-primary)] ${
+                    col.align === "right" ? "text-right" : "text-left"
+                  }`}
                 >
                   {col.render(row)}
                 </td>

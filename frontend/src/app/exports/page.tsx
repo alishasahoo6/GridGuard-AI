@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Download, Eye, FileText, Search } from "lucide-react";
 import { ReportFileItem, gridGuardApi } from "@/lib/api";
 import { KpiCard } from "@/components/ui/KpiCard";
@@ -17,39 +17,51 @@ function formatBytes(bytes: number): string {
 
 export default function ExportsPage() {
   const [reports, setReports] = useState<ReportFileItem[]>([]);
-  const [searchInput, setSearchInput] = useState<string>("");
+  const [searchInput, setSearchInput] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("search") ?? "";
+  });
+  const [appliedSearch, setAppliedSearch] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("search") ?? "";
+  });
   const [formatFilter, setFormatFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState<number>(0);
 
   const [previewItem, setPreviewItem] = useState<ReportFileItem | null>(null);
   const [previewText, setPreviewText] = useState<string>("");
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
-  const loadReports = useCallback(async (search?: string) => {
+  useEffect(() => {
+    let active = true;
+    gridGuardApi
+      .listReports(appliedSearch || undefined)
+      .then((res) => {
+        if (!active) return;
+        setReports(res.reports);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load export archive");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [appliedSearch, retryTick]);
+
+  const handleSearch = (q: string) => {
     setLoading(true);
     setError(null);
-    try {
-      const res = await gridGuardApi.listReports(search);
-      setReports(res.reports);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load export archive");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-    const q = params?.get("search");
-    if (q) {
-      setSearchInput(q);
-      void loadReports(q);
-    } else {
-      void loadReports();
-    }
-  }, [loadReports]);
+    setAppliedSearch(q);
+    setRetryTick((n) => n + 1);
+  };
 
   const handlePreview = async (item: ReportFileItem) => {
     setPreviewItem(item);
@@ -83,7 +95,7 @@ export default function ExportsPage() {
       render: (r) => (
         <span
           title={r.filename}
-          className="block max-w-[190px] truncate font-mono-telemetry font-medium text-[#06B6D4]"
+          className="block max-w-[145px] truncate font-mono-telemetry font-medium text-[var(--accent-cyan)]"
         >
           {r.filename}
         </span>
@@ -94,7 +106,7 @@ export default function ExportsPage() {
       header: "Category",
       render: (r) => (
         <StatusBadge
-          label={r.category.replaceAll("_", " ")}
+          label={r.category === "investigation_report" ? "Report (PDF)" : r.category === "analytical_artifact" ? "Artifact" : r.category.replaceAll("_", " ")}
           status={r.category === "investigation_report" ? "warning" : "info"}
         />
       ),
@@ -102,31 +114,36 @@ export default function ExportsPage() {
     {
       key: "format",
       header: "Format",
-      render: (r) => <span className="font-mono-telemetry uppercase text-[#94A3B8]">{r.format}</span>,
+      render: (r) => <span className="font-mono-telemetry uppercase text-[var(--text-secondary)]">{r.format}</span>,
     },
     {
       key: "size",
       header: "Size",
       align: "right",
-      render: (r) => <span className="font-mono-telemetry text-[#94A3B8]">{formatBytes(r.size_bytes)}</span>,
+      render: (r) => <span className="whitespace-nowrap font-mono-telemetry text-[var(--text-secondary)]">{formatBytes(r.size_bytes)}</span>,
     },
     {
       key: "actions",
       header: "Actions",
       align: "right",
       render: (r) => (
-        <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <div className="inline-flex items-center gap-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             onClick={() => void handlePreview(r)}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#334155] bg-[#1E293B] px-2 py-1 text-[11px] text-[#F8FAFC] hover:bg-[#334155]"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[var(--border-light)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--accent-cyan)]"
           >
             <Eye className="h-3 w-3" /> Preview
           </button>
           <a
             href={gridGuardApi.getReportDownloadUrl(r.filename)}
             download={r.filename}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-2 py-1 text-[11px] text-[#06B6D4] hover:bg-[#06B6D4]/25"
+            style={{
+              backgroundColor: "var(--badge-info-bg)",
+              borderColor: "var(--badge-info-border)",
+              color: "var(--badge-info-text)",
+            }}
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-2 py-1 text-[11px] font-medium hover:opacity-90"
           >
             <Download className="h-3 w-3" /> Download
           </a>
@@ -161,26 +178,28 @@ export default function ExportsPage() {
         />
       </div>
 
-      {/* Search & Filter */}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#1E293B] bg-[#111827] p-2.5">
+      <div
+        style={{ boxShadow: "var(--shadow-card)" }}
+        className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5"
+      >
         <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-[#64748B]" />
+          <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void loadReports(searchInput.trim() || undefined);
+              if (e.key === "Enter") handleSearch(searchInput.trim());
             }}
             placeholder="Search filename or category..."
-            className="w-full rounded-md border border-[#1E293B] bg-[#0B0F17] py-1.5 pr-2 pl-8 font-mono-telemetry text-xs text-[#F8FAFC] placeholder-[#64748B] focus:border-[#06B6D4] focus:outline-none"
+            className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] py-1.5 pr-2 pl-8 font-mono-telemetry text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:border-[var(--accent-cyan)] focus:outline-none"
           />
         </div>
         <select
           value={formatFilter}
           onChange={(e) => setFormatFilter(e.target.value)}
           aria-label="Filter by file format"
-          className="rounded-md border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+          className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
         >
           {["ALL", "pdf", "md", "json", "csv"].map((f) => (
             <option key={f} value={f}>
@@ -190,19 +209,24 @@ export default function ExportsPage() {
         </select>
         <button
           type="button"
-          onClick={() => void loadReports(searchInput.trim() || undefined)}
-          className="rounded-md border border-[#06B6D4]/30 bg-[#06B6D4]/20 px-3 py-1.5 text-xs font-medium text-[#06B6D4] hover:bg-[#06B6D4]/30"
+          onClick={() => handleSearch(searchInput.trim())}
+          style={{
+            backgroundColor: "var(--badge-info-bg)",
+            borderColor: "var(--badge-info-border)",
+            color: "var(--badge-info-text)",
+          }}
+          className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:opacity-90"
         >
           Search
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="xl:col-span-7">
+        <div className="min-w-0 xl:col-span-8">
           {loading ? (
             <StatePanel state="loading" title="Loading export archive" />
           ) : error ? (
-            <StatePanel state="error" message={error} onRetry={() => void loadReports()} />
+            <StatePanel state="error" message={error} onRetry={() => handleSearch(appliedSearch)} />
           ) : filtered.length === 0 ? (
             <StatePanel state="empty" />
           ) : (
@@ -215,7 +239,7 @@ export default function ExportsPage() {
           )}
         </div>
 
-        <div className="xl:col-span-5">
+        <div className="min-w-0 self-start xl:sticky xl:top-20 xl:col-span-4">
           <ChartContainer
             title={previewItem ? `Preview: ${previewItem.filename}` : "Artifact & Report Preview"}
             subtitle={
@@ -234,14 +258,14 @@ export default function ExportsPage() {
               <iframe
                 title={`PDF preview ${previewItem.filename}`}
                 src={gridGuardApi.getReportDownloadUrl(previewItem.filename, true)}
-                className="h-[420px] w-full rounded border border-[#1E293B] bg-[#0B0F17]"
+                className="h-[420px] w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
               />
             ) : previewLoading ? (
               <StatePanel state="loading" title="Loading file preview" />
             ) : previewError ? (
               <StatePanel state="error" message={previewError} />
             ) : (
-              <pre className="max-h-[420px] overflow-auto rounded border border-[#1E293B] bg-[#0B0F17] p-3 font-mono-telemetry text-[11px] leading-relaxed text-[#94A3B8]">
+              <pre className="max-h-[420px] overflow-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-mono-telemetry text-[11px] leading-relaxed text-[var(--text-secondary)]">
                 {previewText}
               </pre>
             )}

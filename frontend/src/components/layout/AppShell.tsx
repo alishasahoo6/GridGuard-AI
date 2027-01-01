@@ -52,16 +52,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    gridGuardApi
-      .health()
-      .then(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    async function checkHealth() {
+      try {
+        await gridGuardApi.health();
         if (mounted) setApiStatus("connected");
-      })
-      .catch(() => {
+      } catch {
         if (mounted) setApiStatus("offline");
-      });
+      }
+      if (mounted) timer = setTimeout(checkHealth, 10000);
+    }
+    void checkHealth();
     return () => {
       mounted = false;
+      clearTimeout(timer);
     };
   }, []);
 
@@ -85,7 +89,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-3">
           <Link href="/command-center" className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/15 text-[#06B6D4]">
+            <div
+              style={{
+                backgroundColor: "var(--badge-info-bg)",
+                borderColor: "var(--badge-info-border)",
+                color: "var(--accent-cyan)",
+              }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border"
+            >
               <Zap className="h-4 w-4" />
             </div>
             {!collapsed && (
@@ -133,9 +144,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
                         title={collapsed ? item.label : undefined}
+                        style={
+                          isActive
+                            ? {
+                                backgroundColor: "var(--badge-info-bg)",
+                                borderColor: "var(--badge-info-border)",
+                                color: "var(--accent-cyan)",
+                              }
+                            : undefined
+                        }
                         className={`flex items-center gap-2.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors ${
                           isActive
-                            ? "border-cyan-500/30 bg-cyan-500/15 text-[#06B6D4]"
+                            ? ""
                             : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                         }`}
                       >
@@ -162,8 +182,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 px-4 backdrop-blur-xs lg:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 py-1 justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 px-4 backdrop-blur-xs lg:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -173,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="hidden text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] sm:block">
                 {activeItem.domain}
               </div>
               <h1 className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
@@ -185,7 +205,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {token && (
               <span
                 title="Operator key loaded in memory"
-                className="hidden items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-[#10B981] sm:inline-flex"
+                style={{
+                  backgroundColor: "var(--badge-success-bg)",
+                  borderColor: "var(--badge-success-border)",
+                  color: "var(--badge-success-text)",
+                }}
+                className="hidden items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold sm:inline-flex"
               >
                 <KeyRound className="h-3 w-3" /> Key Active
               </span>
@@ -217,7 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6">{children}</main>
+        <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
@@ -65,7 +66,14 @@ type Evidence = {
   [key: string]: unknown;
 };
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+
+const tooltipStyle: React.CSSProperties = {
+  backgroundColor: "var(--chart-tooltip-bg)",
+  borderColor: "var(--chart-tooltip-border)",
+  fontSize: "11px",
+  color: "var(--chart-tooltip-text)",
+};
 
 function useResearch<T>(path: string) {
   const [result, setResult] = useState<{ path: string; data?: T; error?: string }>();
@@ -117,7 +125,7 @@ export function ReviewForm({ subject, cohort }: { subject: string; cohort: strin
           value={mode}
           onChange={(e) => setMode(e.target.value)}
           aria-label="Record type"
-          className="rounded border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1 text-xs text-[#F8FAFC]"
+          className="rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
         >
           <option value="demonstration">Demonstration</option>
           <option value="inspection">Inspection record</option>
@@ -134,24 +142,25 @@ export function ReviewForm({ subject, cohort }: { subject: string; cohort: strin
 }
 
 function HistoryEditor({ url, mode }: { url: string; mode: string }) {
-  const [history, setHistory] = useState<Revision[]>();
+  const [loaded, setLoaded] = useState<{ gen: number; rows: Revision[] }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [generation, reload] = useState(0);
   const [outcome, setOutcome] = useState("pending");
   const confirmed = OUTCOMES.slice(2, 5).includes(outcome as (typeof OUTCOMES)[number]);
 
+  const history = loaded?.gen === generation ? loaded.rows : undefined;
+
   useEffect(() => {
     let active = true;
-    setHistory(undefined);
     fetch(url, { cache: "no-store" })
       .then((r) => {
         if (!r.ok) throw Error("Review history unavailable");
         return r.json();
       })
-      .then((rows) => {
+      .then((rows: Revision[]) => {
         if (active) {
-          setHistory(rows);
+          setLoaded({ gen: generation, rows });
           setError("");
         }
       })
@@ -192,7 +201,8 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
             : "Check the inspection date and required fields."
         );
       }
-      setHistory(await response.json());
+      const rows: Revision[] = await response.json();
+      setLoaded({ gen: generation, rows });
       form.reset();
       setOutcome("pending");
     } catch (err) {
@@ -206,20 +216,20 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="space-y-2.5 lg:col-span-6">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Revision Timeline ({history?.length ?? 0})
           </span>
           <button
             type="button"
             disabled={busy}
             onClick={() => reload((n) => n + 1)}
-            className="inline-flex items-center gap-1 rounded border border-[#1E293B] bg-[#0B0F17] px-2 py-1 text-[11px] text-[#94A3B8] hover:text-[#F8FAFC]"
+            className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             <RefreshCw className="h-3 w-3" /> Reload
           </button>
         </div>
         {error && (
-          <div role="alert" className="rounded border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-300">
+          <div role="alert" className="gg-banner-red rounded p-2 text-xs">
             {error}
           </div>
         )}
@@ -236,10 +246,10 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
             {history.map((r) => (
               <li
                 key={r.revision}
-                className="rounded-md border border-[#1E293B] bg-[#0B0F17] p-3 text-xs"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="font-mono-telemetry font-semibold text-[#06B6D4]">
+                  <span className="font-mono-telemetry font-semibold text-[var(--accent-cyan)]">
                     Rev #{r.revision} • {r.reviewer}
                   </span>
                   <StatusBadge
@@ -253,8 +263,8 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
                     }
                   />
                 </div>
-                <p className="mt-1.5 text-[#F8FAFC]">{r.notes}</p>
-                <div className="mt-1.5 flex flex-wrap gap-3 font-mono-telemetry text-[10px] text-[#64748B]">
+                <p className="mt-1.5 text-[var(--text-primary)]">{r.notes}</p>
+                <div className="mt-1.5 flex flex-wrap gap-3 font-mono-telemetry text-[10px] text-[var(--text-muted)]">
                   <span>{r.reviewed_at}</span>
                   <span>Inspection: {r.inspection_date ?? "N/A"}</span>
                   <span>Verified: {String(r.independently_verified)}</span>
@@ -266,24 +276,31 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
       </div>
 
       <form onSubmit={save} className="lg:col-span-6">
-        <fieldset disabled={busy || !history} className="space-y-2.5 rounded-md border border-[#1E293B] bg-[#0B0F17] p-3.5 text-xs">
+        <fieldset
+          disabled={busy || !history}
+          className="space-y-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs"
+        >
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-[#94A3B8]">Reviewer</span>
+              <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
+                Reviewer
+              </span>
               <input
                 name="reviewer"
                 required
                 maxLength={120}
                 placeholder="Engineer name / ID"
-                className="mt-1 w-full rounded border border-[#1E293B] bg-[#111827] px-2.5 py-1.5 text-xs text-[#F8FAFC] focus:border-[#06B6D4] focus:outline-none"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-cyan)] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-[#94A3B8]">Outcome</span>
+              <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
+                Outcome
+              </span>
               <select
                 value={outcome}
                 onChange={(e) => setOutcome(e.target.value)}
-                className="mt-1 w-full rounded border border-[#1E293B] bg-[#111827] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               >
                 {OUTCOMES.map((o) => (
                   <option key={o} value={o}>
@@ -294,7 +311,7 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
             </label>
           </div>
           <label className="block">
-            <span className="text-[10px] font-semibold uppercase text-[#94A3B8]">
+            <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
               Investigation Notes
             </span>
             <textarea
@@ -303,23 +320,23 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
               maxLength={4000}
               rows={2}
               placeholder="Document observed telemetry, supply-quality context, or field findings..."
-              className="mt-1 w-full rounded border border-[#1E293B] bg-[#111827] px-2.5 py-1.5 text-xs text-[#F8FAFC] focus:border-[#06B6D4] focus:outline-none"
+              className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-cyan)] focus:outline-none"
             />
           </label>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-[#94A3B8]">
+              <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                 Inspection Date {confirmed && "*"}
               </span>
               <input
                 name="inspection_date"
                 type="date"
                 required={confirmed}
-                className="mt-1 w-full rounded border border-[#1E293B] bg-[#111827] px-2.5 py-1.5 font-mono-telemetry text-xs text-[#F8FAFC]"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 font-mono-telemetry text-xs text-[var(--text-primary)]"
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-[#94A3B8]">
+              <span className="text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
                 Supporting Evidence {confirmed && "*"}
               </span>
               <input
@@ -327,19 +344,24 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
                 required={confirmed}
                 maxLength={2000}
                 placeholder="Work order / log ref"
-                className="mt-1 w-full rounded border border-[#1E293B] bg-[#111827] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                className="mt-1 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               />
             </label>
           </div>
           {mode === "inspection" && (
-            <label className="flex items-center gap-2 text-[11px] text-[#94A3B8]">
-              <input type="checkbox" name="verified" required={confirmed} className="accent-[#06B6D4]" />
+            <label className="flex items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+              <input type="checkbox" name="verified" required={confirmed} className="accent-[var(--accent-cyan)]" />
               I independently verified the inspection evidence
             </label>
           )}
           <button
             type="submit"
-            className="w-full rounded-md border border-[#06B6D4]/40 bg-[#06B6D4]/15 py-1.5 text-xs font-medium text-[#06B6D4] hover:bg-[#06B6D4]/25 disabled:opacity-40"
+            style={{
+              backgroundColor: "var(--accent-cyan)",
+              borderColor: "var(--accent-cyan)",
+              color: "var(--bg-surface)",
+            }}
+            className="w-full rounded-md border py-1.5 text-xs font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {busy ? "Saving..." : "Save Review Revision"}
           </button>
@@ -350,11 +372,15 @@ function HistoryEditor({ url, mode }: { url: string; mode: string }) {
 }
 
 export function SgccExamples() {
+  const router = useRouter();
   const result = useResearch<Evidence[]>("sgcc");
   if (!result?.data?.length) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1E293B] bg-[#111827] px-3.5 py-2 text-xs">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+    <div
+      style={{ boxShadow: "var(--shadow-card)" }}
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs"
+    >
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
         Frozen SGCC Research Validation Cases
       </span>
       <select
@@ -362,10 +388,10 @@ export function SgccExamples() {
         defaultValue=""
         onChange={(e) => {
           if (e.target.value) {
-            window.location.href = `/?consumer_id=${encodeURIComponent(e.target.value)}`;
+            router.push(`/?consumer_id=${encodeURIComponent(e.target.value)}`);
           }
         }}
-        className="rounded border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1 font-mono-telemetry text-xs text-[#06B6D4] focus:border-[#06B6D4] focus:outline-none"
+        className="max-w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1 font-mono-telemetry text-xs text-[var(--accent-cyan)] focus:border-[var(--accent-cyan)] focus:outline-none"
       >
         <option value="">Jump to saved research case…</option>
         {result.data.map((r) => (
@@ -386,28 +412,28 @@ export function SgccEvidence({ consumer }: { consumer: string }) {
   if (result.error) return <StatePanel state="error" message={result.error} />;
   if (!row) {
     return (
-      <div className="rounded-lg border border-[#1E293B] bg-[#111827] px-4 py-3 text-xs text-[#94A3B8]">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--text-secondary)]">
         No frozen Phase 6.5A research explanation is saved for this consumer.
       </div>
     );
   }
 
   const contribData = Object.entries(row.score_contributions ?? {})
-    .map(([k, v]) => ({
+    .flatMap(([k, v]) => typeof v !== "number" ? [] : [{
       feature: k.replaceAll("_", " "),
-      value: typeof v === "number" ? Number(v.toFixed(4)) : 0,
-    }))
+      value: v,
+    }])
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
     .slice(0, 8);
 
   return (
     <ChartContainer
       title="SGCC Research Classifier Explainability (Frozen HGB)"
-      subtitle={`Research Score: ${row.score?.toFixed(4) ?? "N/A"} (Threshold ${row.threshold ?? 0.65}) • Distinct from Production Ensemble Score`}
+      subtitle={`Research Score: ${row.score?.toFixed(4) ?? "N/A"} (Threshold ${row.threshold ?? "N/A"}) • Distinct from Production Ensemble Score`}
       action={<StatusBadge label={`Proxy: ${row.proxy_outcome ?? "N/A"}`} status="warning" />}
     >
       <div className="space-y-3">
-        <div className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+        <div className="gg-banner-amber rounded px-3 py-2 text-[11px]">
           {row.limitations}
         </div>
         {contribData.length > 0 && (
@@ -416,38 +442,33 @@ export function SgccEvidence({ consumer }: { consumer: string }) {
               <BarChart
                 data={contribData}
                 layout="vertical"
-                margin={{ top: 6, right: 20, bottom: 16, left: 160 }}
+                margin={{ top: 6, right: 20, bottom: 16, left: 4 }}
               >
-                <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                 <XAxis
                   type="number"
-                  tick={{ fill: "#64748B", fontSize: 10 }}
+                  tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                  stroke="var(--chart-axis)"
                   label={{
                     value: "Signed Score Contribution",
                     position: "insideBottom",
                     offset: -10,
-                    fill: "#64748B",
+                    fill: "var(--chart-tick)",
                     fontSize: 10,
                   }}
                 />
                 <YAxis
                   dataKey="feature"
                   type="category"
-                  tick={{ fill: "#94A3B8", fontSize: 10 }}
+                  tick={{ fill: "var(--text-secondary)", fontSize: 10 }}
+                  stroke="var(--chart-axis)"
                   width={155}
                 />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#111827",
-                    borderColor: "#334155",
-                    fontSize: "11px",
-                    color: "#F8FAFC",
-                  }}
-                />
-                <ReferenceLine x={0} stroke="#64748B" />
+                <Tooltip contentStyle={tooltipStyle} />
+                <ReferenceLine x={0} stroke="var(--text-muted)" />
                 <Bar dataKey="value" name="Contribution" isAnimationActive={false}>
                   {contribData.map((d, i) => (
-                    <Cell key={i} fill={d.value >= 0 ? "#EF4444" : "#10B981"} />
+                    <Cell key={i} fill={d.value >= 0 ? "var(--accent-red)" : "var(--accent-green)"} />
                   ))}
                 </Bar>
               </BarChart>
@@ -466,7 +487,7 @@ export function CeewEvidence() {
   const [selectedTrack, setSelectedTrack] = useState<string>("");
   const [selectedKey, setSelectedKey] = useState<string>("");
 
-  const rows = result?.data ?? [];
+  const rows = useMemo(() => result?.data ?? [], [result?.data]);
   const tracks = useMemo(() => Array.from(new Set(rows.map((r) => String(r.track ?? "")))), [rows]);
 
   const activeTrack = selectedTrack && tracks.includes(selectedTrack) ? selectedTrack : tracks[0] ?? "";
@@ -479,7 +500,9 @@ export function CeewEvidence() {
     trackRows.find((r) => `${r.meter}:${r.date}` === selectedKey) ?? trackRows[0];
 
   const seriesResult = useResearch<SeriesPoint[]>(
-    activeRow ? `ceew/series?${new URLSearchParams({ track: String(activeRow.track), meter: String(activeRow.meter) })}` : ""
+    activeRow
+      ? `ceew/series?${new URLSearchParams({ track: String(activeRow.track), meter: String(activeRow.meter) })}`
+      : ""
   );
 
   if (!result) return <StatePanel state="loading" title="Loading Indian CEEW investigation workspace" />;
@@ -487,34 +510,48 @@ export function CeewEvidence() {
   if (!activeRow) return <StatePanel state="empty" title="No CEEW investigation cases available" />;
 
   const m = activeRow.measurements ?? {};
-  const missingSlots = typeof activeRow.missing_slots === "number" ? activeRow.missing_slots : 0;
-  const coveragePct = ((480 - missingSlots) / 480) * 100;
+  const missingSlots = activeRow.missing_slots ?? null;
+  const coveragePct = missingSlots === null ? null : ((480 - missingSlots) / 480) * 100;
 
-  const ridgeData = Object.entries(activeRow.ridge_contributions_kwh ?? {}).map(([k, v]) => ({
+  const ridgeData = Object.entries(activeRow.ridge_contributions_kwh ?? {}).flatMap(([k, v]) => typeof v !== "number" ? [] : [{
     feature: k.replaceAll("_", " "),
-    kwh: typeof v === "number" ? Number(v.toFixed(4)) : 0,
-  }));
+    kwh: v,
+  }]);
+  const ridgeMin = Math.min(0, ...ridgeData.map((d) => d.kwh));
+  const ridgeMax = Math.max(0, ...ridgeData.map((d) => d.kwh));
+  const ridgePad = Math.max(0.25, (ridgeMax - ridgeMin) * 0.08);
+  const ridgeDomain: [number, number] = [
+    ridgeMin < 0 ? Math.floor(ridgeMin - ridgePad) : 0,
+    ridgeMax > 0 ? Math.ceil(ridgeMax + ridgePad) : 0,
+  ];
 
-  const devData = Object.entries(activeRow.signed_electrical_deviations ?? {}).map(([k, v]) => ({
+  const devData = Object.entries(activeRow.signed_electrical_deviations ?? {}).flatMap(([k, v]) => typeof v !== "number" ? [] : [{
     channel: k.replaceAll("_deviation", "").replaceAll("_", " "),
-    deviation: typeof v === "number" ? Number(v.toFixed(3)) : 0,
-  }));
+    deviation: v,
+  }]);
+  const devMin = Math.min(0, ...devData.map((d) => d.deviation));
+  const devMax = Math.max(0, ...devData.map((d) => d.deviation));
+  const devPad = Math.max(0.5, (devMax - devMin) * 0.08);
+  const devDomain: [number, number] = [
+    devMin < 0 ? Math.floor(devMin - devPad) : 0,
+    devMax > 0 ? Math.ceil(devMax + devPad) : 0,
+  ];
 
   const slotData = [
     {
       slotType: "Candidate Interruption",
-      count: Number(m["candidate_interruption_slots"] ?? 0),
-      fill: "#EF4444",
+      count: m["candidate_interruption_slots"] ?? null,
+      fill: "var(--accent-red)",
     },
     {
       slotType: "Low Voltage (<207V)",
-      count: Number(activeRow.low_positive_voltage_slots ?? 0),
-      fill: "#F59E0B",
+      count: activeRow.low_positive_voltage_slots ?? null,
+      fill: "var(--accent-amber)",
     },
     {
       slotType: "Zero Energy (Energized)",
-      count: Number(m["zero_energy_energized_slots"] ?? 0),
-      fill: "#06B6D4",
+      count: m["zero_energy_energized_slots"] ?? null,
+      fill: "var(--accent-cyan)",
     },
     {
       slotType: "Missing Telemetry",
@@ -525,14 +562,17 @@ export function CeewEvidence() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-[11px] text-amber-200">
-        CEEW Indian Smart-Meter Research Workspace (Bareilly & Mathura). Anomaly scores rank unusual meter-days and are <strong>not</strong> theft probabilities. 207 V is a configured study screening threshold.
+      <div className="gg-banner-amber rounded-lg px-3.5 py-2 text-[11px]">
+        CEEW Indian Smart-Meter Research Workspace (Bareilly &amp; Mathura). Anomaly scores rank unusual meter-days and are <strong>not</strong> theft probabilities. 207 V is a configured study screening threshold.
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-[#1E293B] bg-[#111827] p-3">
+      <div
+        style={{ boxShadow: "var(--shadow-card)" }}
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
+      >
         <div>
-          <label className="block text-[10px] font-semibold uppercase text-[#94A3B8]">
-            District & Split Track
+          <label className="block text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
+            District &amp; Split Track
           </label>
           <select
             value={activeTrack}
@@ -541,7 +581,7 @@ export function CeewEvidence() {
               setSelectedKey("");
             }}
             aria-label="District and split track"
-            className="mt-1 rounded border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+            className="mt-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
           >
             {tracks.map((t) => (
               <option key={t} value={t}>
@@ -552,14 +592,14 @@ export function CeewEvidence() {
         </div>
 
         <div>
-          <label className="block text-[10px] font-semibold uppercase text-[#94A3B8]">
-            Meter & Investigation Date
+          <label className="block text-[10px] font-semibold uppercase text-[var(--text-secondary)]">
+            Meter &amp; Investigation Date
           </label>
           <select
             value={`${activeRow.meter}:${activeRow.date}`}
             onChange={(e) => setSelectedKey(e.target.value)}
             aria-label="Meter and investigation date"
-            className="mt-1 rounded border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 font-mono-telemetry text-xs text-[#F8FAFC]"
+            className="mt-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 font-mono-telemetry text-xs text-[var(--text-primary)]"
           >
             {trackRows.map((r) => (
               <option key={`${r.meter}:${r.date}`} value={`${r.meter}:${r.date}`}>
@@ -569,7 +609,7 @@ export function CeewEvidence() {
           </select>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <StatusBadge label={`Status: ${activeRow.status}`} status="warning" />
           <StatusBadge
             label={
@@ -640,10 +680,10 @@ export function CeewEvidence() {
         />
         <KpiCard
           label="Data Coverage"
-          value={`${coveragePct.toFixed(1)}%`}
-          accent={coveragePct < 85 ? "red" : "green"}
+          value={coveragePct === null ? "N/A" : `${coveragePct.toFixed(1)}%`}
+          accent={coveragePct === null ? "none" : coveragePct < 85 ? "red" : "green"}
           icon={<CheckCircle2 className="h-3.5 w-3.5" />}
-          subtext={`${480 - missingSlots} / 480 slots`}
+          subtext={`${missingSlots === null ? "—" : 480 - missingSlots} / 480 slots`}
         />
       </div>
 
@@ -666,39 +706,34 @@ export function CeewEvidence() {
                     data={seriesResult.data}
                     margin={{ top: 10, right: 16, bottom: 24, left: 8 }}
                   >
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
+                    <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
                     <XAxis
                       dataKey="date"
-                      tick={{ fill: "#64748B", fontSize: 10 }}
+                      tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                      stroke="var(--chart-axis)"
                       minTickGap={24}
                     />
                     <YAxis
-                      tick={{ fill: "#64748B", fontSize: 10 }}
+                      tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                      stroke="var(--chart-axis)"
                       width={48}
                       label={{
                         value: "kWh",
                         angle: -90,
                         position: "insideLeft",
-                        fill: "#64748B",
+                        fill: "var(--chart-tick)",
                         fontSize: 10,
                       }}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#334155",
-                        fontSize: "11px",
-                        color: "#F8FAFC",
-                      }}
-                    />
+                    <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
                     <ReferenceLine
                       x={String(activeRow.date)}
-                      stroke="#F59E0B"
+                      stroke="var(--accent-amber)"
                       strokeDasharray="4 4"
                       label={{
                         value: `Case: ${activeRow.date}`,
-                        fill: "#F59E0B",
+                        fill: "var(--accent-amber)",
                         fontSize: 10,
                         position: "insideTopLeft",
                       }}
@@ -707,7 +742,7 @@ export function CeewEvidence() {
                       type="monotone"
                       dataKey="actual"
                       name="Actual (kWh)"
-                      stroke="#06B6D4"
+                      stroke="var(--accent-cyan)"
                       strokeWidth={2}
                       dot={false}
                       isAnimationActive={false}
@@ -716,12 +751,12 @@ export function CeewEvidence() {
                       type="monotone"
                       dataKey="ridge"
                       name="Ridge Forecast (kWh)"
-                      stroke="#F59E0B"
+                      stroke="var(--accent-amber)"
                       strokeWidth={1.75}
                       dot={false}
                       isAnimationActive={false}
                     />
-                    <Brush dataKey="date" height={20} stroke="#334155" fill="#0B0F17" />
+                    <Brush dataKey="date" height={20} stroke="var(--border-light)" fill="var(--bg-canvas)" />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -732,46 +767,25 @@ export function CeewEvidence() {
         <div className="xl:col-span-5">
           <ChartContainer
             title="3-Minute Slot & Supply-Quality Breakdown"
-            subtitle={`Genuine daily slot counts (480 slots/day) • Low-V run: ${activeRow.longest_low_positive_voltage_minutes ?? 0} min`}
+            subtitle={`Genuine daily slot counts (480 slots/day) • Low-V run: ${activeRow.longest_low_positive_voltage_minutes ?? "—"} min`}
           >
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={slotData} margin={{ top: 10, right: 16, bottom: 26, left: 8 }}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="slotType"
-                    tick={{ fill: "#94A3B8", fontSize: 9 }}
-                    interval={0}
-                    angle={-10}
-                    textAnchor="end"
-                    height={42}
-                  />
-                  <YAxis
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={46}
-                    label={{
-                      value: "Slots",
-                      angle: -90,
-                      position: "insideLeft",
-                      fill: "#64748B",
-                      fontSize: 10,
-                    }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#111827",
-                      borderColor: "#334155",
-                      fontSize: "11px",
-                      color: "#F8FAFC",
-                    }}
-                  />
-                  <Bar dataKey="count" name="3-Min Slots" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                <BarChart layout="vertical" data={slotData} margin={{ top: 10, right: 16, bottom: 8, left: 0 }}>
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                  <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--chart-tick)", fontSize: 10 }} stroke="var(--chart-axis)" />
+                  <YAxis type="category" dataKey="slotType" interval={0} width={128} tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--chart-axis)" />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Bar dataKey="count" name="3-Min Slots" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                     {slotData.map((entry, idx) => (
                       <Cell key={idx} fill={entry.fill} />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+              {slotData.map(row => <span key={row.slotType}>{row.slotType} · {String(row.count ?? "N/A")}</span>)}
             </div>
           </ChartContainer>
         </div>
@@ -791,23 +805,21 @@ export function CeewEvidence() {
                   <BarChart
                     data={ridgeData}
                     layout="vertical"
-                    margin={{ top: 6, right: 18, bottom: 16, left: 100 }}
+                    margin={{ top: 6, right: 18, bottom: 16, left: 4 }}
                   >
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
-                    <XAxis type="number" tick={{ fill: "#64748B", fontSize: 10 }} />
-                    <YAxis dataKey="feature" type="category" tick={{ fill: "#94A3B8", fontSize: 10 }} width={95} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#334155",
-                        fontSize: "11px",
-                        color: "#F8FAFC",
-                      }}
+                    <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                    <XAxis
+                      type="number"
+                      domain={ridgeDomain}
+                      tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                      stroke="var(--chart-axis)"
                     />
-                    <ReferenceLine x={0} stroke="#64748B" />
+                    <YAxis dataKey="feature" type="category" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--chart-axis)" width={100} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <ReferenceLine x={0} stroke="var(--text-muted)" />
                     <Bar dataKey="kwh" name="Contribution (kWh)" isAnimationActive={false}>
                       {ridgeData.map((d, i) => (
-                        <Cell key={i} fill={d.kwh >= 0 ? "#06B6D4" : "#F59E0B"} />
+                        <Cell key={i} fill={d.kwh >= 0 ? "var(--accent-cyan)" : "var(--accent-amber)"} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -830,23 +842,21 @@ export function CeewEvidence() {
                   <BarChart
                     data={devData}
                     layout="vertical"
-                    margin={{ top: 6, right: 18, bottom: 16, left: 110 }}
+                    margin={{ top: 6, right: 18, bottom: 16, left: 4 }}
                   >
-                    <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" />
-                    <XAxis type="number" tick={{ fill: "#64748B", fontSize: 10 }} />
-                    <YAxis dataKey="channel" type="category" tick={{ fill: "#94A3B8", fontSize: 10 }} width={105} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#111827",
-                        borderColor: "#334155",
-                        fontSize: "11px",
-                        color: "#F8FAFC",
-                      }}
+                    <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                    <XAxis
+                      type="number"
+                      domain={devDomain}
+                      tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
+                      stroke="var(--chart-axis)"
                     />
-                    <ReferenceLine x={0} stroke="#64748B" />
+                    <YAxis dataKey="channel" type="category" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} stroke="var(--chart-axis)" width={110} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <ReferenceLine x={0} stroke="var(--text-muted)" />
                     <Bar dataKey="deviation" name="Scaled Deviation" isAnimationActive={false}>
                       {devData.map((d, i) => (
-                        <Cell key={i} fill={d.deviation >= 0 ? "#3B82F6" : "#EF4444"} />
+                        <Cell key={i} fill={d.deviation >= 0 ? "var(--accent-blue)" : "var(--accent-red)"} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -859,10 +869,10 @@ export function CeewEvidence() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <ChartContainer title="Alternative Explanations" subtitle="Competing hypotheses requiring field/log corroboration">
-          <ul className="space-y-2 text-xs text-[#94A3B8]">
+          <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
             {(activeRow.alternatives ?? []).map((alt, i) => (
-              <li key={i} className="flex items-start gap-2 rounded border border-[#1E293B] bg-[#0B0F17] p-2.5">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <li key={i} className="flex items-start gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-amber)]" />
                 <span>{alt}</span>
               </li>
             ))}
@@ -870,10 +880,10 @@ export function CeewEvidence() {
         </ChartContainer>
 
         <ChartContainer title="Recommended Engineering Verification" subtitle="Actionable diagnostic steps before dispatch">
-          <ul className="space-y-2 text-xs text-[#94A3B8]">
+          <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
             {(activeRow.verification ?? []).map((step, i) => (
-              <li key={i} className="flex items-start gap-2 rounded border border-[#1E293B] bg-[#0B0F17] p-2.5">
-                <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#06B6D4]" />
+              <li key={i} className="flex items-start gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5">
+                <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-cyan)]" />
                 <span>{step}</span>
               </li>
             ))}
@@ -881,23 +891,26 @@ export function CeewEvidence() {
         </ChartContainer>
       </div>
 
-      <details className="rounded-lg border border-[#1E293B] bg-[#111827] p-4 text-xs">
-        <summary className="flex cursor-pointer items-center justify-between font-semibold text-[#F8FAFC]">
-          <span>Advanced Technical Details & Limitations</span>
-          <ChevronDown className="h-4 w-4 text-[#94A3B8]" />
+      <details
+        style={{ boxShadow: "var(--shadow-card)" }}
+        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs"
+      >
+        <summary className="flex cursor-pointer items-center justify-between font-semibold text-[var(--text-primary)]">
+          <span>Advanced Technical Details &amp; Limitations</span>
+          <ChevronDown className="h-4 w-4 text-[var(--text-secondary)]" />
         </summary>
-        <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[#1E293B] pt-3 md:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-3 md:grid-cols-2">
           <div>
-            <div className="font-semibold text-[#06B6D4]">Method & Interpretation</div>
-            <p className="mt-1 text-[#94A3B8]">
-              Method: <span className="font-mono-telemetry text-[#F8FAFC]">{activeRow.method ?? "N/A"}</span> •{" "}
+            <div className="font-semibold text-[var(--accent-cyan)]">Method &amp; Interpretation</div>
+            <p className="mt-1 text-[var(--text-secondary)]">
+              Method: <span className="font-mono-telemetry text-[var(--text-primary)]">{activeRow.method ?? "N/A"}</span> •{" "}
               {activeRow.interpretation}
             </p>
-            <p className="mt-1 text-[#94A3B8]">Limitations: {activeRow.limitations}</p>
+            <p className="mt-1 text-[var(--text-secondary)]">Limitations: {activeRow.limitations}</p>
           </div>
           <div>
-            <div className="font-semibold text-[#06B6D4]">Prior Context</div>
-            <p className="mt-1 font-mono-telemetry text-[#94A3B8]">
+            <div className="font-semibold text-[var(--accent-cyan)]">Prior Context</div>
+            <p className="mt-1 font-mono-telemetry text-[var(--text-secondary)]">
               Prior missing slots: {activeRow.prior_missing_slots ?? "N/A"} • Actual minus forecast:{" "}
               {typeof activeRow.actual_minus_forecast_kwh === "number"
                 ? `${activeRow.actual_minus_forecast_kwh.toFixed(3)} kWh`

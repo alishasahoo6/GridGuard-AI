@@ -3,13 +3,13 @@ import { Info } from "lucide-react";
 
 export type AccentColor = "cyan" | "green" | "amber" | "red" | "blue" | "none";
 
-const ACCENT_BORDER: Record<AccentColor, string> = {
-  cyan: "border-t-2 border-t-[#06B6D4]",
-  green: "border-t-2 border-t-[#10B981]",
-  amber: "border-t-2 border-t-[#F59E0B]",
-  red: "border-t-2 border-t-[#EF4444]",
-  blue: "border-t-2 border-t-[#3B82F6]",
-  none: "",
+const ACCENT_STYLE: Record<AccentColor, React.CSSProperties> = {
+  cyan: { borderTopWidth: 2, borderTopColor: "var(--accent-cyan)" },
+  green: { borderTopWidth: 2, borderTopColor: "var(--accent-green)" },
+  amber: { borderTopWidth: 2, borderTopColor: "var(--accent-amber)" },
+  red: { borderTopWidth: 2, borderTopColor: "var(--accent-red)" },
+  blue: { borderTopWidth: 2, borderTopColor: "var(--accent-blue)" },
+  none: {},
 };
 
 interface KpiCardProps {
@@ -35,40 +35,50 @@ export function KpiCard({
 }: KpiCardProps) {
   const deltaColor =
     deltaTone === "positive"
-      ? "text-[#10B981]"
+      ? "var(--accent-green)"
       : deltaTone === "negative"
-        ? "text-[#EF4444]"
-        : "text-[#94A3B8]";
+        ? "var(--accent-red)"
+        : "var(--text-secondary)";
 
   return (
     <div
-      className={`rounded-lg border border-[#1E293B] bg-[#111827] px-3.5 py-3 shadow-sm transition-colors hover:border-[#334155] ${ACCENT_BORDER[accent]}`}
+      style={{
+        boxShadow: "var(--shadow-card)",
+        ...ACCENT_STYLE[accent],
+      }}
+      className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-3 transition-colors hover:border-[var(--border-light)]"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 truncate">
-          <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="wrap-anywhere text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             {label}
           </span>
           {helpText && (
-            <span title={helpText} className="cursor-help text-[#64748B] hover:text-[#94A3B8]">
+            <span
+              title={helpText}
+              className="shrink-0 cursor-help text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+            >
               <Info className="h-3 w-3" />
             </span>
           )}
         </div>
-        {icon && <span className="shrink-0 text-[#64748B]">{icon}</span>}
+        {icon && <span className="shrink-0 text-[var(--text-muted)]">{icon}</span>}
       </div>
-      <div className="mt-1.5 flex items-baseline justify-between gap-2">
-        <span className="font-mono-telemetry text-xl font-semibold text-[#F8FAFC]">
+      <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <span className="wrap-anywhere font-mono-telemetry text-lg sm:text-xl font-semibold leading-tight text-[var(--text-primary)]">
           {value}
         </span>
         {delta && (
-          <span className={`font-mono-telemetry text-[11px] font-medium ${deltaColor}`}>
+          <span
+            style={{ color: deltaColor }}
+            className="font-mono-telemetry text-[11px] font-semibold"
+          >
             {delta}
           </span>
         )}
       </div>
       {subtext && (
-        <p className="mt-1 truncate text-[11px] text-[#64748B]">{subtext}</p>
+        <p className="mt-1 wrap-anywhere text-[11px] text-[var(--text-muted)]">{subtext}</p>
       )}
     </div>
   );

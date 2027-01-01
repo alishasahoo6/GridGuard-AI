@@ -8,11 +8,15 @@ FastAPI requires write access to database/ for local SQLite review history. Pres
 
 # GridGuard AI — Project Status Handoff
 
-# GridGuard AI — Project Status Handoff
+## Phase 11.1 dashboard verification — 1 January 2027
 
-**Latest work, 2027-01-01 (Phase 11 — Unified Frontend Integration).** Phase 10.5 is accepted and Phase 10 software development is closed. Phase 11 integrated the unified **Grid Command Center** (`/command-center`), **Live Smart Meters & Diagnostics** (`/telemetry`), **Dark/Light Theme** (`ThemeProvider`), and **In-Memory Operator Authentication** (`OperatorAuthContext` + `OperatorKeyBar`) into the Next.js frontend while preserving all 9 existing routes, frozen ML assets, and `app.py`. Verification: `tsc --noEmit` and `npm run build` passed across all 11 routes; Python regression suite ran 514 tests with 509 passing and 5 Phase 10 MQTT test modules failing to import due to missing `paho` (`paho-mqtt`) in the local Anaconda environment; browser verification passed with 0 console errors across desktop (dark/light) and 390px mobile viewports. **Await approval before Phase 12.**
+[Phase 11.1 engineering report and reproduction steps](phase_11_1_dashboard_verification.md) · [Telemetry API contract](phase_11_telemetry_contract.md) · [Local browser evidence](../artifacts/ui-review/phase11.1/)
 
-**Previous snapshot:** Phase 9 is closed. [Phase 10.1](phase_10_1_telemetry_reliability.md), [Phase 10.2](phase_10_2_local_mqtt.md), [Phase 10.3](phase_10_3_live_diagnostics.md) and [Phase 10.4 software and firmware](phase_10_4_esp32_dc.md) are accepted. [Phase 10.5 validation](phase_10_5_iot_validation.md) and the [frontend integration contract](phase_11_telemetry_contract.md) are ready for review. Physical validation remains pending. **Await approval before Phase 11.** Field evidence, mock DC, physical DC, AC simulations and offline SGCC research remain separate.
+Phase 11 at `d87b4d8` introduced the Grid Command Center, simulated telemetry, theme switch and in-memory operator access. Phase 11.1 retains the semantic theme migration across all 11 routes. It fixes narrow-screen layout, session isolation, sparse measurements, diagnostic pagination and stale snapshots. The four-meter authenticated loopback pipeline ran with the existing journal and diagnostic worker. No model, electrical or operational scoring changes were made.
+
+Authenticated Chrome verification passed 66 combinations across dark and light themes at 1440 × 960, 820 × 1180 and 390 × 844. Reports matched the API for quiet and insufficient-evidence windows. Key rejection, lock, reload, device switching, network loss and recovery, CEEW gaps, simulated zero versus missing load and the frozen confirmation metrics were checked. The health badge can lag network changes by a polling cycle. Browser emulation does not validate physical hardware.
+
+ESLint had zero errors or warnings. All 10 frontend tests, standalone TypeScript and the production build passed. All 587 Python tests passed using the [documented split](phase_10_5_iot_validation.md#verification-and-handoff) of 468 application and 119 research tests. The application environment provides Paho. The research and diagnostic locks, 98 research pins and 97 files in three diagnostic manifests matched. Keep local evidence, database files, credentials and screenshots out of Git. **Await approval before Phase 12.**
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 
