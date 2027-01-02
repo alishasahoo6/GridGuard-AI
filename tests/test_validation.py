@@ -20,7 +20,7 @@ class TestValidationRules(unittest.TestCase):
     """Test suite for domain validation rules and quality flagging."""
 
     def test_validate_consumer_id_valid(self) -> None:
-        valid_id = "0387DD8A07E07FDA6271170F86AD9151"
+        valid_id = "A1B2C3D4" * 4
         is_valid, reason = validate_consumer_id(valid_id)
         self.assertTrue(is_valid)
         self.assertIsNone(reason)

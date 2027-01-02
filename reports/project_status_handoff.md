@@ -1,12 +1,32 @@
-# Phase 6 checkpoint and local provisioning
+# GridGuard AI — Project Status Handoff
+
+## Phase 12 · Final software audit · 2 January 2027
+
+**Phase 11.1 accepted at `e216824`. Phase 11 closed.** The local software prototype is complete for demonstration and research review. No release tag is authorized. Await explicit final approval before tagging. Production use, model promotion and physical hardware acceptance remain separate, unresolved decisions.
+
+Start with the [completion report](phase_12_completion.md), [setup and shutdown guide](../docs/setup.md), [demonstration](../docs/demo.md), [architecture](../docs/architecture.md), [data and ML tables](../docs/evidence.md), [bench checklist](../docs/hardware.md) and [interview guide](../docs/interview.md). The [README](../README.md) includes three reviewed production-build captures. Keep full screenshot sets, browser profiles, packets, individual records, reports and SQLite files local. Earlier entries below are historical. Their proposal and approval language describes those checkpoints.
+
+### Verification and operating limits
+
+- The provisioned suites passed 468 application and 119 isolated research tests with no skips. A new data-free application environment passed 447 tests with 21 explicit skips. Three API checks now use synthetic temporary files. The raw-pair check verifies both frozen hashes when data are present.
+- All ten frontend tests, strict lint, standalone TypeScript and production build passed. Chrome covered 11 routes in two themes at three sizes. Direct loopback checks exercised 33 protected GET contracts. The shared key does not secure legacy endpoints. Never expose this stack to a network.
+- The four-meter AC exercise survived a stop and restart. An eight-meter, ten-second outage lost 55 of 128 scheduled readings at the default allowance. All 192 paired simulations agreed with offline rankings, including noisy errors and 96 missing or skewed abstentions. Readable history cannot prove a live broker.
+- The [read-only verifier](../tools/verify_archives.py) checked 98 research pins, seven development tables, nine final tables, CEEW input hashes, earlier electrical archives, the diagnostic design lock and 97 files across three validation manifests. Git checkout rules preserve the original frozen bytes, including the last line ending of one research source. Never normalize pinned files, rerun the sealed evaluation or overwrite private results.
+- Both ML confirmation tracks failed. The clean blend's AP was .31203 for 365 days and .50007 for 1,035 days. No independent prospective or field theft claim is supported. Keep CEEW, synthetic AC, mock and physical DC, operational screening and offline predictions separate.
+- Three development-only npm patches cleared live audit findings. Pre-existing PyTorch, LightGBM and Pillow advisories remain in isolated research pins. The user authorized publishing the reviewed Phase 12 changes with those limitations recorded. Use only trusted inputs. Separate dependency remediation requires a new validated environment while retaining the original evidence.
+- Both ESP32 images built. The host test used shared C++ and a TLS broker. No physical board was flashed. Validate wiring, reference accuracy, network and clock behavior, NVS continuity, outages and power loss on an isolated current-limited DC bench. Never connect this prototype to mains.
+
+Examples matching local consumer identifiers were removed from the current documentation, report generator and tests. Historical commits still contain those examples. Keep dataset identifiers out of future examples.
+
+Use the [current regression commands](../docs/setup.md#regression-checks) and [permanent Git workflow](../AGENTS.md). Routine publication of the reviewed files gives no permission to create a tag or distribute raw inputs, model files or diagnostic exports.
+
+## Historical Phase 6 checkpoint and local provisioning
 
 Phase 6.6 remains the operational application baseline. Phase 7.10 adds the [ML Research Lab](http://127.0.0.1:3000/research) to the eight dashboards. Follow the [local startup guide](phase_7_9_research_api.md#using-the-local-api) for the private archive, API key and loopback servers. The other dashboards can run without a research key. Provision authorized operational SGCC rankings and feature tables locally under data/processed (consumer_anomaly_rankings.csv, features_dataset_a.csv and features_dataset_b.csv).
 
 Under artifacts/ml-research/phase-6-5a-evidence, provision sgcc_cases.json, ceew_cases.json and ceew_telemetry_gaps.json. Under phase-6-4c-baselines, provision the four validation prediction CSVs covering both districts and both chronological and household-grouped tracks. Use matching outputs from the documented runs. Missing inputs produce unavailable evidence. To regenerate evidence, follow the Phase 6.5A report and retain the Phase 6.1 SGCC feature/split outputs, Phase 6.2 frozen classifier and validation outputs, and the Phase 6.4B and 6.4C CEEW inputs and outputs.
 
 FastAPI requires write access to database/ for local SQLite review history. Preserve the database independently of Git. SGCC redistribution terms remain unresolved. CEEW v2.0 is documented as CC0, while this repository keeps downloads and case-level derivatives local. Exact reproduction depends on access to matching local inputs and frozen artifacts.
-
-# GridGuard AI — Project Status Handoff
 
 ## Phase 11.1 dashboard verification — 1 January 2027
 
@@ -16,7 +36,7 @@ Phase 11 at `d87b4d8` introduced the Grid Command Center, simulated telemetry, t
 
 Authenticated Chrome verification passed 66 combinations across dark and light themes at 1440 × 960, 820 × 1180 and 390 × 844. Reports matched the API for quiet and insufficient-evidence windows. Key rejection, lock, reload, device switching, network loss and recovery, CEEW gaps, simulated zero versus missing load and the frozen confirmation metrics were checked. The health badge can lag network changes by a polling cycle. Browser emulation does not validate physical hardware.
 
-ESLint had zero errors or warnings. All 10 frontend tests, standalone TypeScript and the production build passed. All 587 Python tests passed using the [documented split](phase_10_5_iot_validation.md#verification-and-handoff) of 468 application and 119 research tests. The application environment provides Paho. The research and diagnostic locks, 98 research pins and 97 files in three diagnostic manifests matched. Keep local evidence, database files, credentials and screenshots out of Git. **Await approval before Phase 12.**
+ESLint had zero errors or warnings. All 10 frontend tests, standalone TypeScript and the production build passed. All 587 Python tests passed using the [documented split](phase_10_5_iot_validation.md#verification-and-handoff) of 468 application and 119 research tests. The application environment provides Paho. The research and diagnostic locks, 98 research pins and 97 files in three diagnostic manifests matched. Keep the original verification evidence, database files, credentials and screenshots out of Git. **Phase 11.1 accepted. Phase 11 closed.**
 
 [Phase 7.8](phase_7_8_final_evaluation.md) remains accepted and the optimization cycle is closed. **Neither confirmation track passed.** Both frozen Phase 7.3B blends and the MiniROCKET reference remain for offline research only. Do not repeat the evaluation or retune the models.
 

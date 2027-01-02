@@ -1,0 +1,18 @@
+# The accepted archives hash file bytes. Keep these paths independent of core.autocrlf.
+config/phase_7_7_frozen.json text eol=crlf
+config/phase_9_3_frozen.json text eol=lf
+src/features/consumer_profiles.py text eol=lf
+src/detection/research_data.py text eol=lf
+# The original 7.2A source has LF throughout except for its final CRLF.
+src/detection/research_phase_7_2a.py -text whitespace=cr-at-eol
+src/detection/research_phase_7_2b.py text eol=lf
+src/detection/research_phase_7_2b_evaluation.py text eol=lf
+src/detection/research_phase_7_3a.py text eol=lf
+src/detection/research_phase_7_3a_bank.py text eol=lf
+src/detection/research_phase_7_3a_data.py text eol=lf
+src/detection/research_phase_7_3a_metrics.py text eol=lf
+src/detection/research_phase_7_3a_rocket.py text eol=lf
+src/detection/research_phase_7_3b.py text eol=lf
+src/detection/research_phase_7_3b_data.py text eol=lf
+src/detection/research_phase_7_8.py text eol=lf
+src/detection/research_phase_7_8_baselines.py text eol=lf

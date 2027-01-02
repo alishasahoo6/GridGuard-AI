@@ -24,7 +24,7 @@ These designs are proposals for this cohort. The cited papers give the architect
 
 ## Windows and memory
 
-The [local calendar audit](dataset_inspection_report.md) documents 1,034 daily columns from 2014-01-01 through 2016-10-31, spanning 1,035 calendar slots. September 18, 2016 is absent. The [frozen 365-day window](phase_6_1_ml_research.md) begins 2015-11-02. Among development profiles the median number of valid days is 356, with range 184–364. The 90th percentile of maximum missing streak is 60 days. Keep calendar slots intact. Missing dates, observed zeros and negative readings have distinct meanings.
+The local calendar audit (`dataset_inspection_report.md`, private) documents 1,034 daily columns from 2014-01-01 through 2016-10-31, spanning 1,035 calendar slots. September 18, 2016 is absent. The [frozen 365-day window](phase_6_1_ml_research.md) begins 2015-11-02. Among development profiles the median number of valid days is 356, with range 184–364. The 90th percentile of maximum missing streak is 60 days. Keep calendar slots intact. Missing dates, observed zeros and negative readings have distinct meanings.
 
 | Window ending 2016-10-31 | First date | Three float32 channels for 21,445 rows | Use |
 |---|---|---:|---|

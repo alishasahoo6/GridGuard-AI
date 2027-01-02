@@ -51,8 +51,7 @@ venv.bak/
 /artifacts/ml-research/
 /artifacts/electrical-diagnostics/
 /artifacts/mqtt-local/
-/artifacts/ui-review/phase7.10/
-/artifacts/ui-review/phase11.1/
+/artifacts/ui-review/
 /scratch/
 
 # ESP32 local credentials, certificates, build outputs and caches
@@ -128,6 +127,7 @@ reports/*
 !reports/phase_10_5_iot_validation.md
 !reports/phase_11_telemetry_contract.md
 !reports/phase_11_1_dashboard_verification.md
+!reports/phase_12_completion.md
 !reports/phase_8_streaming_scenario_evaluation.md
 *.pdf
 *.png

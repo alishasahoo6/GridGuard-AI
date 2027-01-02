@@ -1,5 +1,7 @@
 """Unit and integration tests for dataset adapters, transformations, and hygiene."""
 
+from hashlib import file_digest
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -144,9 +146,11 @@ class TestDatasetAdapters(unittest.TestCase):
         self.assertEqual(row_val["data_quality_flags"], QualityFlag.VALID.value)
 
     def test_raw_files_unmodified(self) -> None:
-        """Verify that raw dataset files exist and were never modified or overwritten."""
+        """Verify the complete local pair against the frozen input hashes when provisioned."""
         p1 = RAW_DATA_DIR / "data.csv"
         p2 = RAW_DATA_DIR / "Electricity_Theft_Data.csv"
+        if not p1.exists() and not p2.exists():
+            self.skipTest("Private raw datasets are not provisioned")
 
         self.assertTrue(p1.exists())
         self.assertTrue(p2.exists())
@@ -154,11 +158,18 @@ class TestDatasetAdapters(unittest.TestCase):
         # Exact byte sizes matching original download
         self.assertEqual(p1.stat().st_size, 175194613)
         self.assertEqual(p2.stat().st_size, 15141941)
+        root = Path(__file__).resolve().parents[1]
+        pins = json.loads((root / "config/phase_7_7_frozen.json").read_bytes())["files"]
+        for path in (p1, p2):
+            with path.open("rb") as handle:
+                self.assertEqual(file_digest(handle, "sha256").hexdigest(), pins[f"data/raw/{path.name}"])
 
     def test_real_data_subset_integration(self) -> None:
         """Practical integration test: Stream 3 consumers from each real dataset."""
         p1 = RAW_DATA_DIR / "data.csv"
         p2 = RAW_DATA_DIR / "Electricity_Theft_Data.csv"
+        if not p1.exists() and not p2.exists():
+            self.skipTest("Private raw datasets are not provisioned")
 
         if p1.exists():
             adapter1 = DataCsvAdapter(p1)

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from src.api.app import app
+from src.api.routers import consumers, governance, models
 
 
 class TestGridGuardAPI(unittest.TestCase):
@@ -111,6 +112,12 @@ class TestGridGuardAPI(unittest.TestCase):
         self.assertEqual(response.json()["readings_processed"], 5)
 
     def test_governance_data_health_and_reports(self) -> None:
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(governance, "PROCESSED_DATA_DIR", directory))
+        self.enterContext(patch.object(governance, "REPORTS_DIR", directory / "reports"))
+        (directory / "model_evaluation_results.json").write_text(
+            '{"isolation_forest": {}}', encoding="utf-8"
+        )
         health_resp = self.client.get("/api/v1/governance/data-health")
         self.assertEqual(health_resp.status_code, 200)
         self.assertIn("quarantined_records", health_resp.json())
@@ -125,10 +132,26 @@ class TestGridGuardAPI(unittest.TestCase):
         self.assertIn("isolation_forest", preview_resp.text)
 
     def test_model_benchmark_curves_and_fp_audit(self) -> None:
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(models, "PROCESSED_DATA_DIR", directory))
+        models._compute_real_curves.cache_clear()
+        self.addCleanup(models._compute_real_curves.cache_clear)
+        self.assertEqual(self.client.get("/api/v1/models/benchmark").status_code, 404)
+        (directory / "model_evaluation_results.json").write_text(
+            '{"isolation_forest": {}}', encoding="utf-8"
+        )
+        (directory / "false_positive_analysis.json").write_text(
+            '{"threshold_sensitivity": []}', encoding="utf-8"
+        )
+        (directory / "consumer_anomaly_rankings.csv").write_text(
+            "candidate_label,anomaly_score\n" + "".join(f"{i % 2},{i / 20}\n" for i in range(20)),
+            encoding="utf-8",
+        )
         bench_resp = self.client.get("/api/v1/models/benchmark")
         self.assertEqual(bench_resp.status_code, 200)
         bench_body = bench_resp.json()
         self.assertTrue(bench_body["curves"]["available"])
+        self.assertEqual(bench_body["curves"]["sample_count"], 20)
         self.assertGreater(len(bench_body["curves"]["roc_points"]), 10)
 
         fp_resp = self.client.get("/api/v1/models/false-positives")
@@ -140,15 +163,30 @@ class TestGridGuardAPI(unittest.TestCase):
         self.assertIn(resp.status_code, (400, 404))
 
     def test_consumer_timeseries_raw_fallback_and_cors(self) -> None:
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(consumers, "RAW_DATA_DIR", directory))
+        self.enterContext(patch.object(consumers, "PROCESSED_DATA_DIR", directory))
+        settings = self.enterContext(patch.object(consumers, "get_settings"))
+        settings.return_value.sqlite_db_path = directory / "absent.db"
+        consumers._lookup_raw_consumer_timeseries.cache_clear()
+        self.addCleanup(consumers._lookup_raw_consumer_timeseries.cache_clear)
+        dates = ",".join(f"2015/1/{day}" for day in range(1, 32))
+        values = ",".join(["5"] * 29 + ["0", ""])
+        (directory / "data.csv").write_text(
+            f"CONS_NO,FLAG,{dates}\nDEMO,0,{values}\n", encoding="utf-8"
+        )
         resp = self.client.get(
-            "/api/v1/consumers/080CA54802681A67D6A76E838D0B56E7/timeseries?max_points=30",
+            "/api/v1/consumers/DEMO/timeseries?max_points=30",
             headers={"Origin": "http://localhost:3000"},
         )
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.headers.get("access-control-allow-origin"), "http://localhost:3000")
         body = resp.json()
-        self.assertGreater(body["total_points"], 0)
+        self.assertEqual(body["total_points"], 31)
         self.assertEqual(len(body["points"]), 30)
+        self.assertEqual(body["points"][0]["timestamp"], "2015-01-02")
+        self.assertEqual(body["points"][-2]["consumption_value"], 0)
+        self.assertIsNone(body["points"][-1]["consumption_value"])
 
 
 if __name__ == "__main__":

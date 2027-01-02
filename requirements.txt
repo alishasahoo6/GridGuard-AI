@@ -22,10 +22,10 @@ pydantic>=2.7.0
 pytest>=8.0.0
 httpx>=0.27.0
 
-# Backend API & Asynchronous Services (Future Phases)
+# Local API and ASGI server
 fastapi>=0.111.0
 uvicorn>=0.30.0
 
-# Telemetry Transport (Optional Streaming Protocol)
+# MQTT transport for the virtual fleet and separate DC gateway
 paho-mqtt>=2.1.0
 

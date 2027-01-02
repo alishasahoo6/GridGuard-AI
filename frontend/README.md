@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GridGuard operator interface
 
-## Getting Started
+Next.js App Router, React, TypeScript, Tailwind CSS, Recharts and Lucide. The [11 routes](../docs/demo.md#dashboard-checklist) share a navigation shell and dark and light themes. The older Python UI runs separately.
 
-First, run the development server:
+## Run on loopback
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Start [FastAPI](../docs/setup.md#start-the-api-and-web-client) on `127.0.0.1:8000`. With Node.js 24 and npm 11, run the following from this directory in another terminal.
+
+```powershell
+npm.cmd ci
+node --test --test-isolation=none tests/*.test.cjs
+npm.cmd run lint -- --max-warnings=0
+.\node_modules\.bin\tsc.cmd --noEmit
+npm.cmd run build
+npm.cmd run start -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use [the daily simulator](http://127.0.0.1:3000/streaming) with a fresh clone. For local development use `npm.cmd run dev -- --hostname 127.0.0.1 --port 3000` with the production server stopped. Stop either command with Ctrl+C. Check [provisioning](../docs/setup.md#optional-local-inputs) before diagnosing empty panels.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Data and session handling
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- [Navigation](src/lib/navigation.ts) and the [application shell](src/components/layout/AppShell.tsx) define the routes. [ThemeProvider](src/components/layout/ThemeProvider.tsx) controls appearance.
+- [Operational requests](src/lib/api.ts) default to loopback. Leave `NEXT_PUBLIC_API_BASE_URL` unset. Several older routes can show private records without a bearer key.
+- [Research](src/lib/research.ts) and [virtual telemetry](src/lib/telemetryApi.ts) use direct local reads. The [operator context](src/components/layout/OperatorAuthContext.tsx) keeps access in memory. Never supply an API key through the frontend environment, source, URLs, browser storage or screenshots.
+- [Telemetry snapshots](src/lib/useTelemetrySnapshot.ts) distinguish initial unavailability, stale responses and recovery. Preserve observed zero, nulls, device identity and exclusive pagination cursors. See the [API contract](../reports/phase_11_telemetry_contract.md).
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Use [the final verification record](../reports/phase_12_completion.md) for current checks and security limitations. Keep profiles, network traces, case views and unreviewed captures local.

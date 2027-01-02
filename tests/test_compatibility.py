@@ -33,7 +33,7 @@ class TestDatasetCompatibility(unittest.TestCase):
         df1.to_csv(p1, index=False)
 
         df2 = pd.DataFrame({
-            "CONS_NO": ["8546920085", "617718257"],
+            "CONS_NO": ["0000000001", "0000000002"],
             "01-01-15": [5.0, 7.0],
             "02-01-15": [6.0, 8.0],
             "CHK_STATE": [0, 1],
